@@ -34,9 +34,7 @@ const Register = () => {
 
       alert(res.data.message);
 
-      localStorage.setItem("token", res.data.token);
-
-      navigate("/login");
+      navigate("/");
     } catch (err) {
       console.error(err);
 
@@ -50,101 +48,31 @@ const Register = () => {
   };
 
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "100vh",
-        background: "#0f172a",
-      }}
-    >
-      <form
-        onSubmit={handleRegister}
-        style={{
-          width: "380px",
-          padding: "30px",
-          background: "#1e293b",
-          borderRadius: "15px",
-          color: "#fff",
-        }}
-      >
-        <h2 style={{ textAlign: "center", marginBottom: 20 }}>
-          Create Account
-        </h2>
-
-        <input
-          type="text"
-          name="name"
-          placeholder="Full Name"
-          value={formData.name}
-          onChange={handleChange}
-          required
-          style={inputStyle}
-        />
-
-        <input
-          type="email"
-          name="email"
-          placeholder="Email"
-          value={formData.email}
-          onChange={handleChange}
-          required
-          style={inputStyle}
-        />
-
-        <input
-          type="password"
-          name="password"
-          placeholder="Password"
-          value={formData.password}
-          onChange={handleChange}
-          required
-          style={inputStyle}
-        />
-
-        <button
-          type="submit"
-          disabled={loading}
-          style={buttonStyle}
-        >
-          {loading ? "Registering..." : "Register"}
-        </button>
-
-        <p
-          style={{
-            textAlign: "center",
-            marginTop: 15,
-          }}
-        >
-          Already have an account?{" "}
-          <Link to="/login">
-            Login
-          </Link>
-        </p>
-      </form>
-    </div>
+    <main className="auth-screen">
+      <section className="auth-card" aria-labelledby="register-title">
+        <h1 id="register-title" className="mb-2 text-3xl font-bold tracking-tight">Create an account</h1>
+        <p className="hospital-subtitle mb-6">Register for the AI Hospital patient portal.</p>
+        <form className="auth-form" onSubmit={handleRegister}>
+          <label>
+            Full name
+            <input name="name" autoComplete="name" value={formData.name} onChange={handleChange} required />
+          </label>
+          <label>
+            Email address
+            <input type="email" name="email" autoComplete="email" value={formData.email} onChange={handleChange} required />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" autoComplete="new-password" value={formData.password} onChange={handleChange} required />
+          </label>
+          <button type="submit" className="auth-primary" disabled={loading}>
+            {loading ? "Creating account…" : "Create account"}
+          </button>
+        </form>
+        <p className="hospital-subtitle mt-5 text-sm">Already registered? <Link to="/">Sign in</Link></p>
+      </section>
+    </main>
   );
-};
-
-const inputStyle = {
-  width: "100%",
-  padding: "12px",
-  marginBottom: "15px",
-  borderRadius: "8px",
-  border: "1px solid #ccc",
-  fontSize: "16px",
-};
-
-const buttonStyle = {
-  width: "100%",
-  padding: "12px",
-  background: "#2563eb",
-  color: "#fff",
-  border: "none",
-  borderRadius: "8px",
-  fontSize: "16px",
-  cursor: "pointer",
 };
 
 export default Register;

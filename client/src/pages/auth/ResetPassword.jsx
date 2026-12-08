@@ -59,9 +59,9 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
+    <div className="auth-screen">
 
-      <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
+      <div className="auth-card">
 
         <h2 className="text-3xl font-bold mb-6 text-center">
           Reset Password

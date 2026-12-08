@@ -1,20 +1,21 @@
-import Sidebar from "../../components/common/Sidebar";
-import Navbar from "../../components/common/Navbar";
+import useFetch from "../../hooks/useFetch";
+import DataTable from "../../components/common/DataTable";
+import DownloadLabReport from "../../components/common/DownloadLabReport";
+import WorkspacePage from "../../components/common/WorkspacePage";
+
+const columns = [
+  { key: "test_name", title: "Test" },
+  { key: "patient_name", title: "Patient" },
+  { key: "result", title: "Result" },
+  { key: "remarks", title: "Remarks" },
+  { key: "file", title: "Attachment", render: (row) => row.has_pdf && <DownloadLabReport id={row.id} /> },
+];
 
 export default function Reports() {
+  const data = useFetch("/laboratory/reports");
   return (
-    <div className="flex min-h-screen bg-gray-100">
-      <Sidebar role="laboratory" />
-
-      <div className="flex-1">
-        <Navbar title="Laboratory Reports" />
-
-        <div className="p-8">
-          <h1 className="text-3xl font-bold">
-            Laboratory Reports
-          </h1>
-        </div>
-      </div>
-    </div>
+    <WorkspacePage role="laboratory" title="Laboratory Reports">
+      <DataTable columns={columns} {...data} empty="No laboratory reports have been filed." />
+    </WorkspacePage>
   );
 }

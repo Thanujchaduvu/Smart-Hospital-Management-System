@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -29,11 +29,7 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetchProfile();
-  }, []);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -64,7 +60,14 @@ export default function Profile() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchProfile();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchProfile]);
 
   const handleChange = (e) => {
     setProfile({

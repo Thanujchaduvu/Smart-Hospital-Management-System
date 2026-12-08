@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -14,25 +14,17 @@ import {
 
 export default function Notification() {
   const [notifications, setNotifications] = useState([]);
-  const [filteredNotifications, setFilteredNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetchNotifications();
-  }, []);
+  const filteredNotifications = notifications.filter(
+    (item) =>
+      item.title?.toLowerCase().includes(search.toLowerCase()) ||
+      item.message?.toLowerCase().includes(search.toLowerCase())
+  );
 
-  useEffect(() => {
-    const filtered = notifications.filter(
-      (item) =>
-        item.title?.toLowerCase().includes(search.toLowerCase()) ||
-        item.message?.toLowerCase().includes(search.toLowerCase())
-    );
-
-    setFilteredNotifications(filtered);
-  }, [search, notifications]);
-
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -46,52 +38,22 @@ export default function Notification() {
       );
 
       setNotifications(res.data.notifications || []);
-      setFilteredNotifications(res.data.notifications || []);
     } catch (error) {
       console.error(error);
 
       // Demo Notifications
-      const demo = [
-        {
-          id: 1,
-          type: "appointment",
-          title: "Appointment Confirmed",
-          message:
-            "Your appointment with Dr. Sharma has been confirmed.",
-          created_at: "2026-08-01 10:30 AM",
-        },
-        {
-          id: 2,
-          type: "report",
-          title: "Lab Report Uploaded",
-          message:
-            "Your Blood Test report is ready for download.",
-          created_at: "2026-08-02 11:00 AM",
-        },
-        {
-          id: 3,
-          type: "prescription",
-          title: "Prescription Added",
-          message:
-            "Dr. Rajesh has prescribed Paracetamol.",
-          created_at: "2026-08-03 09:15 AM",
-        },
-        {
-          id: 4,
-          type: "billing",
-          title: "Invoice Generated",
-          message:
-            "Your payment invoice has been generated.",
-          created_at: "2026-08-04 04:20 PM",
-        },
-      ];
-
-      setNotifications(demo);
-      setFilteredNotifications(demo);
+      setLoadError("Could not load this information. Refresh the page to try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchNotifications();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchNotifications]);
 
   const getIcon = (type) => {
     switch (type) {
@@ -128,6 +90,7 @@ export default function Notification() {
 
       <div className="flex-1">
         <Navbar title="Notifications" />
+        {loadError && <p role="alert" className="hospital-error px-6 py-3">{loadError}</p>}
 
         <div className="p-6">
 

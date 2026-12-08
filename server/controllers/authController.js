@@ -185,25 +185,30 @@ exports.login = async (req, res) => {
 
 exports.googleLogin = async (req, res) => {
   try {
-    const { credential } = req.body;
-
-    if (!credential) {
-      return res.status(400).json({
-        success: false,
-        message: "Google credential is required.",
-      });
+    const { credential } = req.body || {};
+    if (typeof credential !== "string" || !credential.trim()) {
+      return res.status(400).json({ message: "Google credential is required." });
     }
 
-    // Verify Google Token
-    const ticket = await client.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+    const audience = process.env.GOOGLE_CLIENT_ID;
+    if (!audience) {
+      return res.status(503).json({ message: "Google sign-in is unavailable. Use email and password." });
+    }
 
-    const payload = ticket.getPayload();
+    let payload;
+    try {
+      const ticket = await client.verifyIdToken({ idToken: credential, audience });
+      payload = ticket.getPayload();
+    } catch {
+      return res.status(401).json({ message: "Google sign-in could not be verified. Try again." });
+    }
 
-    const name = payload.name;
-    const email = payload.email;
+    if (!payload?.email || payload.email_verified !== true) {
+      return res.status(401).json({ message: "Sign in with a verified Google email address." });
+    }
+
+    const { email } = payload;
+    const name = payload.name || email.split("@")[0];
 
     // Check if user already exists
     const checkUser = await db.query(
@@ -302,6 +307,10 @@ exports.forgotPassword = async (req, res) => {
         success: false,
         message: "User not found.",
       });
+    }
+
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS || !process.env.CLIENT_URL) {
+      return res.status(503).json({ message: "Password reset email is unavailable." });
     }
 
     const user = result.rows[0];
@@ -682,4 +691,24 @@ exports.getProfile = async (req, res) => {
       message: "Server Error",
     });
   }
+};
+exports.changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (typeof currentPassword !== "string" || !currentPassword ||
+      typeof newPassword !== "string" || newPassword.length < 8 ||
+      Buffer.byteLength(newPassword) > 72) {
+    return res.status(400).json({ message: "Enter the current password and a new password of at least 8 characters and at most 72 bytes." });
+  }
+  const { rows } = await db.query("SELECT password FROM users WHERE id = $1", [req.user.id]);
+  const previous = rows[0]?.password;
+  if (!previous || !await bcrypt.compare(currentPassword, previous)) {
+    return res.status(400).json({ message: "The current password is incorrect. Google-only accounts can use password reset." });
+  }
+  const hashed = await bcrypt.hash(newPassword, 10);
+  const updated = await db.query(
+    "UPDATE users SET password = $1, reset_token = NULL, reset_token_expiry = NULL WHERE id = $2 AND password = $3",
+    [hashed, req.user.id, previous]
+  );
+  if (!updated.rowCount) return res.status(409).json({ message: "The password changed. Sign in again." });
+  res.json({ message: "Password updated." });
 };

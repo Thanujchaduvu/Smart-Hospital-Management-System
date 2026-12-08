@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 
@@ -11,11 +11,7 @@ export default function DoctorManagement() {
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
 
-  useEffect(() => {
-    fetchDoctors();
-  }, []);
-
-  const fetchDoctors = async () => {
+  const fetchDoctors = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -32,7 +28,14 @@ export default function DoctorManagement() {
     } catch (err) {
       console.error("Error fetching doctors:", err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchDoctors();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchDoctors]);
 
   const handleEdit = (doctor) => {
     setSelectedDoctor(doctor);
@@ -167,15 +170,17 @@ export default function DoctorManagement() {
           </div>
 
           {/* Edit Modal */}
-          <EditDoctorModal
-            doctor={selectedDoctor}
-            isOpen={isEditOpen}
-            onClose={() => {
-              setIsEditOpen(false);
-              setSelectedDoctor(null);
-            }}
-            onUpdated={fetchDoctors}
-          />
+          {isEditOpen && selectedDoctor && (
+            <EditDoctorModal
+              key={selectedDoctor.id}
+              doctor={selectedDoctor}
+              onClose={() => {
+                setIsEditOpen(false);
+                setSelectedDoctor(null);
+              }}
+              onUpdated={fetchDoctors}
+            />
+          )}
         </div>
       </div>
     </div>

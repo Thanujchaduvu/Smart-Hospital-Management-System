@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
+import DownloadLabReport from "../../components/common/DownloadLabReport";
 import Navbar from "../../components/common/Navbar";
 import {
   FaFlask,
@@ -12,29 +13,21 @@ import {
 
 export default function LabReports() {
   const [reports, setReports] = useState([]);
-  const [filteredReports, setFilteredReports] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetchReports();
-  }, []);
+  const filteredReports = reports.filter(
+    (report) =>
+      report.test_name
+        ?.toLowerCase()
+        .includes(search.toLowerCase()) ||
+      report.doctor_name
+        ?.toLowerCase()
+        .includes(search.toLowerCase())
+  );
 
-  useEffect(() => {
-    const filtered = reports.filter(
-      (report) =>
-        report.test_name
-          ?.toLowerCase()
-          .includes(search.toLowerCase()) ||
-        report.doctor_name
-          ?.toLowerCase()
-          .includes(search.toLowerCase())
-    );
-
-    setFilteredReports(filtered);
-  }, [search, reports]);
-
-  const fetchReports = async () => {
+  const fetchReports = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -48,40 +41,22 @@ export default function LabReports() {
       );
 
       setReports(res.data.reports || []);
-      setFilteredReports(res.data.reports || []);
     } catch (error) {
       console.error(error);
 
       // Demo Data
-      const demo = [
-        {
-          test_id: 1,
-          test_name: "Complete Blood Count",
-          test_type: "Blood Test",
-          doctor_name: "Dr. Sharma",
-          result: "Normal",
-          status: "Completed",
-          uploaded_at: "2026-08-01",
-          report_file: "",
-        },
-        {
-          test_id: 2,
-          test_name: "Blood Sugar",
-          test_type: "Glucose",
-          doctor_name: "Dr. Rajesh",
-          result: "-",
-          status: "Pending",
-          uploaded_at: "2026-08-04",
-          report_file: "",
-        },
-      ];
-
-      setReports(demo);
-      setFilteredReports(demo);
+      setLoadError("Could not load this information. Refresh the page to try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchReports();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchReports]);
 
   const completed = reports.filter(
     (r) => r.status === "Completed"
@@ -97,6 +72,7 @@ export default function LabReports() {
 
       <div className="flex-1">
         <Navbar title="Lab Reports" />
+        {loadError && <p role="alert" className="hospital-error px-6 py-3">{loadError}</p>}
 
         <div className="p-6">
 
@@ -254,7 +230,9 @@ export default function LabReports() {
 
                     <div className="flex items-end">
 
-                      {report.report_file ? (
+                      {report.has_pdf ? (
+                        <DownloadLabReport id={report.report_id} />
+                      ) : report.report_file ? (
                         <a
                           href={`${import.meta.env.VITE_API_URL}/uploads/${report.report_file}`}
                           target="_blank"

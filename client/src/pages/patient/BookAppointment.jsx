@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 
 import Sidebar from "../../components/common/Sidebar";
@@ -18,12 +18,7 @@ export default function BookAppointment() {
     reason: "",
   });
 
-  useEffect(() => {
-    fetchDoctors();
-    fetchDepartments();
-  }, []);
-
-  const fetchDoctors = async () => {
+  const fetchDoctors = useCallback(async () => {
     try {
       const res = await axios.get(
         `${import.meta.env.VITE_API_URL}/api/doctors`,
@@ -38,9 +33,9 @@ export default function BookAppointment() {
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [token]);
 
-  const fetchDepartments = async () => {
+  const fetchDepartments = useCallback(async () => {
     try {
       const res = await axios.get(
         `${import.meta.env.VITE_API_URL}/api/departments`,
@@ -51,11 +46,19 @@ export default function BookAppointment() {
         }
       );
 
-      setDepartments(res.data.data || []);
+      setDepartments(res.data.departments || []);
     } catch (err) {
       console.error(err);
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchDoctors();
+      fetchDepartments();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchDoctors, fetchDepartments]);
 
   const handleChange = (e) => {
     setFormData({
@@ -69,7 +72,7 @@ export default function BookAppointment() {
 
     try {
       await axios.post(
-        `${import.meta.env.VITE_API_URL}/api/appointments`,
+        `${import.meta.env.VITE_API_URL}/api/patient/appointments/book`,
         formData,
         {
           headers: {

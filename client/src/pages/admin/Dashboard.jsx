@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -12,11 +12,7 @@ export default function Dashboard() {
     staff: 0,
   });
 
-  useEffect(() => {
-    fetchDashboard();
-  }, []);
-
-  async function fetchDashboard() {
+  const fetchDashboard = useCallback(async () => {
     try {
       const res = await api.get("/admin/dashboard");
 
@@ -24,7 +20,14 @@ export default function Dashboard() {
     } catch (error) {
       console.log(error);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchDashboard();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchDashboard]);
 
   return (
     <div className="flex min-h-screen bg-slate-100">

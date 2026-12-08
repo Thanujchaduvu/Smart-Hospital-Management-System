@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   FaHome,
+  FaHeartbeat,
   FaUserMd,
   FaUsers,
   FaBoxes,
@@ -17,6 +18,7 @@ import {
   FaVial,
   FaCapsules,
   FaFileMedical,
+  FaBell,
 } from "react-icons/fa";
 import { MdScience } from "react-icons/md";
 
@@ -104,12 +106,13 @@ export default function Sidebar({ role }) {
     {
       name: "Prescriptions",
       path: "/doctor/prescriptions",
-      icon: "💊",
+      icon: <FaPrescriptionBottleAlt />,
     },
+    { name: "Request Lab Test", path: "/doctor/lab-tests", icon: <FaFlask /> },
     {
-      name: "Profile",
-      path: "/doctor/profile",
-      icon: "👤",
+      name: "Settings",
+      path: "/doctor/settings",
+      icon: <FaCog />,
     },
   ];
 
@@ -153,6 +156,8 @@ export default function Sidebar({ role }) {
       path: "/patient/prescriptions",
       icon: "📄",
     },
+    { name: "Visit History", path: "/patient/medical-history", icon: <FaFileMedical /> },
+    { name: "Notifications", path: "/patient/notifications", icon: <FaBell /> },
     {
       name: "Profile",
       path: "/patient/profile",
@@ -249,7 +254,7 @@ export default function Sidebar({ role }) {
   // SELECT MENU
   // ===========================
 
-  let menu = [];
+  let menu;
 
   switch (role) {
     case "admin":
@@ -284,25 +289,25 @@ export default function Sidebar({ role }) {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
 
-    navigate("/login");
+    localStorage.removeItem("role");
+    navigate("/");
   };
 
   return (
-    <aside className="w-64 min-h-screen bg-slate-900 text-white shadow-xl flex flex-col">
+    <aside className="hospital-sidebar">
 
       {/* Logo */}
 
-      <div className="p-6 border-b border-slate-700">
-
-        <h1 className="text-2xl font-bold text-center">
-          🏥 AI Hospital
-        </h1>
-
+      <div className="px-5 py-5 border-b border-white/15">
+        <div className="hospital-brand flex items-center gap-3 text-xl font-bold">
+          <span className="hospital-brand-mark"><FaHeartbeat aria-hidden="true" /></span>
+          AI Hospital
+        </div>
       </div>
 
       {/* Menu */}
 
-      <nav className="flex-1 p-4 space-y-2">
+      <nav className="flex-1 p-4 space-y-1">
 
         {menu.length > 0 ? (
 
@@ -311,10 +316,11 @@ export default function Sidebar({ role }) {
             <Link
               key={item.path}
               to={item.path}
+              aria-current={location.pathname === item.path ? "page" : undefined}
               className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
                 location.pathname === item.path
-                  ? "bg-blue-600 text-white shadow-lg"
-                  : "hover:bg-slate-800 text-slate-300"
+                  ? "font-semibold"
+                  : ""
               }`}
             >
               <span className="text-lg">
@@ -341,11 +347,11 @@ export default function Sidebar({ role }) {
 
       {/* Logout */}
 
-      <div className="p-4 border-t border-slate-700">
+      <div className="sidebar-footer p-4 border-t border-white/15">
 
         <button
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 px-4 py-3 rounded-lg transition"
+          className="w-full flex items-center justify-center gap-2 border border-white/25 hover:bg-white/10 px-4 py-3 rounded-lg transition"
         >
           <FaSignOutAlt />
           Logout

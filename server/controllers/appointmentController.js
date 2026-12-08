@@ -13,8 +13,8 @@ exports.getAppointments = async (req, res) => {
         a.reason,
         a.status
       FROM appointments a
-      JOIN users u
-        ON a.patient_id = u.id
+      JOIN patients patient ON a.patient_id = patient.id
+      JOIN users u ON patient.user_id = u.id
       JOIN doctors d
         ON a.doctor_id = d.id
       JOIN users duser

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 
 import {
@@ -82,29 +82,11 @@ export default function Billing() {
   // INITIAL LOAD
   // =====================================
 
-  useEffect(() => {
-    loadBilling();
-  }, []);
-
   // =====================================
   // LOAD EVERYTHING
   // =====================================
 
-  const loadBilling = async () => {
-    try {
-      setLoading(true);
 
-      await Promise.all([
-        fetchBills(),
-        fetchSummary(),
-        fetchRevenue(),
-      ]);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // =====================================
   // RESET FORM
@@ -128,7 +110,7 @@ export default function Billing() {
 // FETCH ALL BILLS
 // =====================================
 
-const fetchBills = async () => {
+const fetchBills = useCallback(async () => {
   try {
     const res = await axios.get(
       `${import.meta.env.VITE_API_URL}/api/billing`,
@@ -143,13 +125,13 @@ const fetchBills = async () => {
   } catch (err) {
     console.error(err);
   }
-};
+}, [token]);
 
 // =====================================
 // FETCH SUMMARY
 // =====================================
 
-const fetchSummary = async () => {
+const fetchSummary = useCallback(async () => {
   try {
     const res = await axios.get(
       `${import.meta.env.VITE_API_URL}/api/billing/summary`,
@@ -164,13 +146,13 @@ const fetchSummary = async () => {
   } catch (err) {
     console.error(err);
   }
-};
+}, [token]);
 
 // =====================================
 // FETCH MONTHLY REVENUE
 // =====================================
 
-const fetchRevenue = async () => {
+const fetchRevenue = useCallback(async () => {
   try {
     const res = await axios.get(
       `${import.meta.env.VITE_API_URL}/api/billing/monthly`,
@@ -185,7 +167,29 @@ const fetchRevenue = async () => {
   } catch (err) {
     console.error(err);
   }
-};
+}, [token]);
+
+  const loadBilling = useCallback(async () => {
+    try {
+
+      await Promise.all([
+        fetchBills(),
+        fetchSummary(),
+        fetchRevenue(),
+      ]);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchBills, fetchSummary, fetchRevenue]);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      void loadBilling();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [loadBilling]);
 
 // =====================================
 // FETCH APPOINTMENTS
@@ -873,8 +877,7 @@ function Card({ title, value }) {
 
 function StatusBadge({ status }) {
 
-  let classes =
-    "bg-gray-100 text-gray-700";
+  let classes;
 
   switch (status) {
 

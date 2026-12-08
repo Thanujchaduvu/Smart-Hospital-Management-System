@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -10,11 +10,7 @@ export default function StaffManagement() {
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchStaff();
-  }, []);
-
-  async function fetchStaff() {
+  const fetchStaff = useCallback(async () => {
     try {
       const res = await api.get("/admin/staff");
       setStaff(res.data.staff || []);
@@ -24,7 +20,14 @@ export default function StaffManagement() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchStaff();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchStaff]);
 
   async function deleteStaff(id) {
     const confirmDelete = window.confirm(

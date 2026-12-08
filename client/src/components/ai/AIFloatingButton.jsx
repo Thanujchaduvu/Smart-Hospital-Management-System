@@ -1,22 +1,31 @@
-import { useState } from "react";
-import { FaRobot, FaTimes } from "react-icons/fa";
+import { useRef, useState } from "react";
+import { FaCommentMedical } from "react-icons/fa";
 import AIChatPopup from "./AIChatPopup";
+import "./assistant.css";
 
 export default function AIFloatingButton() {
   const [open, setOpen] = useState(false);
+  const launcher = useRef(null);
+
+  function close() {
+    setOpen(false);
+    launcher.current?.focus();
+  }
 
   return (
     <>
-      {/* Floating Button */}
       <button
-        onClick={() => setOpen(!open)}
-        className="fixed bottom-6 right-6 w-16 h-16 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-2xl hover:scale-110 transition-all duration-300 flex items-center justify-center z-50"
+        ref={launcher}
+        type="button"
+        className="assistant-launcher"
+        aria-expanded={open}
+        aria-controls="health-assistant"
+        onClick={() => open ? close() : setOpen(true)}
       >
-        {open ? <FaTimes size={24} /> : <FaRobot size={28} />}
+        <FaCommentMedical aria-hidden="true" />
+        Health assistant
       </button>
-
-      {/* Chat Window */}
-      {open && <AIChatPopup close={() => setOpen(false)} />}
+      <AIChatPopup open={open} close={close} />
     </>
   );
 }

@@ -1,8 +1,208 @@
 @import "tailwindcss";
 
-body{
-  margin:0;
-  padding:0;
-  font-family: Inter, sans-serif;
-  background:#020617;
+@theme {
+  --color-blue-500: #168a8e;
+  --color-blue-600: #087775;
+  --color-blue-700: #09605f;
+  --color-blue-800: #164b54;
 }
+
+:root {
+  color-scheme: light;
+  --canvas: #eff5f7;
+  --surface: #ffffff;
+  --surface-alt: #e5eef2;
+  --ink: #172c3c;
+  --muted: #526878;
+  --line: #cddce4;
+  --accent: #087775;
+  --link: #067471;
+  --navigation: #112b3b;
+  --shadow: 0 8px 26px #172c3c0d;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0d1a24;
+  --surface: #162733;
+  --surface-alt: #203743;
+  --ink: #e9f3f5;
+  --muted: #b0c5cf;
+  --line: #385361;
+  --accent: #087775;
+  --link: #72ded2;
+  --navigation: #102432;
+  --shadow: 0 8px 26px #0004;
+  --color-gray-50: #1c303c;
+  --color-gray-100: #182c38;
+  --color-gray-200: #294651;
+  --color-gray-300: #3c5965;
+  --color-gray-400: #91a8b4;
+  --color-gray-500: #b0c5cf;
+  --color-gray-600: #c0d1d9;
+  --color-gray-700: #cbdde4;
+  --color-gray-800: #e2eef2;
+  --color-gray-900: #eef6f8;
+  --color-slate-50: #1c303c;
+  --color-slate-100: #182c38;
+  --color-slate-200: #294651;
+  --color-slate-500: #b0c5cf;
+  --color-slate-600: #c0d1d9;
+  --color-slate-700: #a0b8c4;
+  --color-slate-800: #e2eef2;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] :where(.bg-white) { background-color: var(--surface); }
+:where(.bg-gray-100, .bg-slate-100).min-h-screen { background-color: var(--canvas); }
+:where(.bg-white):is(.shadow, .shadow-md, .shadow-lg, .shadow-xl) { box-shadow: var(--shadow); }
+:where(input, select, textarea):not([type="checkbox"], [type="radio"]) { border-color: var(--line); }
+:where(input, select, textarea)::placeholder { color: var(--muted); }
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+}
+:where(button):disabled { cursor: not-allowed; opacity: .65; }
+:where(td, th, tr) { border-color: var(--line); }
+:where(.hospital-shell, .min-h-screen.flex:has(.hospital-sidebar)) > .flex-1 {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.theme-toggle {
+  position: fixed;
+  z-index: 60;
+  right: 1.2rem;
+  bottom: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .65rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: .875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.theme-toggle:hover { background: var(--surface-alt); }
+
+.hospital-sidebar {
+  position: sticky;
+  top: 0;
+  width: 15.5rem;
+  height: 100dvh;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--navigation);
+  color: #edf6fa;
+}
+.hospital-sidebar nav { overflow-y: auto; }
+.hospital-brand { color: #eef9fb; letter-spacing: -.035em; }
+.hospital-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: .8rem;
+  color: #a2fff0;
+  background: #075c60;
+}
+.hospital-sidebar a { color: #bed0db; }
+.hospital-sidebar a:hover { background: #203e50; color: white; }
+.hospital-sidebar a[aria-current="page"] { background: #086a68; color: white; }
+.hospital-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.hospital-subtitle { color: var(--muted); }
+
+.auth-screen {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 2rem 1rem 5rem;
+  background: radial-gradient(ellipse at top left, var(--surface-alt), transparent 60%), var(--canvas);
+}
+.auth-card {
+  width: min(100%, 29rem);
+  padding: clamp(1.4rem, 5vw, 2.5rem);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow);
+}
+.auth-form { display: grid; gap: 1rem; }
+.auth-form label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
+.auth-form input {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  border-radius: .65rem;
+  padding: .7rem .8rem;
+  color: var(--ink);
+}
+.auth-card a, .auth-password-toggle { color: var(--link); font-weight: 650; }
+.auth-primary {
+  padding: .7rem 1rem;
+  border-radius: .65rem;
+  background: var(--accent);
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+}
+.auth-primary:hover { background: #09605f; }
+
+@media (max-width: 700px) {
+  .min-h-screen.flex:has(.hospital-sidebar), .hospital-shell { display: block; }
+  .hospital-sidebar { position: static; width: 100%; height: auto; }
+  .hospital-sidebar nav { display: flex; gap: .25rem; overflow-x: auto; }
+  .hospital-sidebar nav a { flex-shrink: 0; margin: 0; }
+  .hospital-sidebar .sidebar-footer { display: none; }
+  .hospital-header { padding-inline: 1rem; }
+  .hospital-sidebar ~ .flex-1 > .p-8 { padding: 1rem; }
+  .theme-toggle { right: .75rem; bottom: .75rem; }
+}
+.hospital-panel, .hospital-table {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.hospital-panel { padding: 1.25rem; }
+.hospital-table { overflow-x: auto; }
+.hospital-table :is(th, td) { padding: .85rem 1rem; }
+.hospital-table th { background: var(--surface-alt); }
+.hospital-table tbody tr + tr { border-top: 1px solid var(--line); }
+.hospital-table tbody tr:hover { background: color-mix(in srgb, var(--surface) 50%, var(--surface-alt)); }
+.hospital-link { color: var(--link); font-weight: 650; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.hospital-error { color: #b42335; }
+[data-theme="dark"] .hospital-error { color: #ff9ca9; }
+.hospital-form { display: grid; gap: 1rem; }
+.hospital-form label { display: grid; gap: .35rem; font-size: .875rem; font-weight: 600; }
+.hospital-form :is(input, select, textarea) {
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: .65rem .8rem;
+  border-radius: .6rem;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.hospital-form > button { justify-self: start; }
+.hospital-action { display: grid; gap: .5rem; }
+.hospital-action:hover { border-color: var(--link); }
+.hospital-action span { color: var(--muted); font-weight: 600; }
+.hospital-action strong { font-size: 1.7rem; }

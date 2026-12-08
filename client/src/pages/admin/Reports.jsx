@@ -15,11 +15,7 @@ import {
 
 import { Pie, Bar, Line } from "react-chartjs-2";
 
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 
-import * as XLSX from "xlsx";
-import { saveAs } from "file-saver";
 
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -48,13 +44,84 @@ export default function Reports() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadDashboard();
-  }, []);
+    const fetchSummary = async () => {
 
-  const loadDashboard = async () => {
+      const res = await axios.get(
+        `${import.meta.env.VITE_API_URL}/api/reports/summary`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setSummary(res.data.summary);
+
+    };
+
+    const fetchStatus = async () => {
+
+      const res = await axios.get(
+        `${import.meta.env.VITE_API_URL}/api/reports/status`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setStatusData(res.data.data);
+
+    };
+
+    const fetchDepartmentReport = async () => {
+
+      const res = await axios.get(
+        `${import.meta.env.VITE_API_URL}/api/reports/departments`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setDepartmentData(res.data.data);
+
+    };
+
+    const fetchMonthlyReport = async () => {
+
+      const res = await axios.get(
+        `${import.meta.env.VITE_API_URL}/api/reports/monthly`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setMonthlyData(res.data.data);
+
+    };
+
+    const fetchRecentAppointments = async () => {
+
+      const res = await axios.get(
+        `${import.meta.env.VITE_API_URL}/api/reports/recent`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      setRecentAppointments(res.data.data);
+
+    };
+
+    async function loadDashboard() {
     try {
 
-      setLoading(true);
 
       await Promise.all([
         fetchSummary(),
@@ -73,102 +140,40 @@ export default function Reports() {
       setLoading(false);
 
     }
-  };
+    }
+
+    void loadDashboard();
+  }, [token]);
 
   // ===========================
   // SUMMARY
   // ===========================
 
-  const fetchSummary = async () => {
 
-    const res = await axios.get(
-      `${import.meta.env.VITE_API_URL}/api/reports/summary`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    setSummary(res.data.summary);
-
-  };
 
   // ===========================
   // STATUS
   // ===========================
 
-  const fetchStatus = async () => {
 
-    const res = await axios.get(
-      `${import.meta.env.VITE_API_URL}/api/reports/status`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    setStatusData(res.data.data);
-
-  };
 
   // ===========================
   // DEPARTMENT REPORT
   // ===========================
 
-  const fetchDepartmentReport = async () => {
 
-    const res = await axios.get(
-      `${import.meta.env.VITE_API_URL}/api/reports/departments`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    setDepartmentData(res.data.data);
-
-  };
 
   // ===========================
   // MONTHLY REPORT
   // ===========================
 
-  const fetchMonthlyReport = async () => {
 
-    const res = await axios.get(
-      `${import.meta.env.VITE_API_URL}/api/reports/monthly`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    setMonthlyData(res.data.data);
-
-  };
 
   // ===========================
   // RECENT APPOINTMENTS
   // ===========================
 
-  const fetchRecentAppointments = async () => {
 
-    const res = await axios.get(
-      `${import.meta.env.VITE_API_URL}/api/reports/recent`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    setRecentAppointments(res.data.data);
-
-  };
 
   // ===========================
   // PIE DATA
@@ -235,79 +240,94 @@ export default function Reports() {
   // EXPORT PDF
   // ===========================
 
-  const exportPDF = () => {
+  const exportPDF = async () => {
+    try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
+      ]);
 
-    const doc = new jsPDF();
+      const doc = new jsPDF();
 
-    doc.setFontSize(20);
+      doc.setFontSize(20);
 
-    doc.text(
-      "Hospital Report",
-      15,
-      20
-    );
+      doc.text(
+        "Hospital Report",
+        15,
+        20
+      );
 
-    autoTable(doc, {
+      autoTable(doc, {
 
-      startY: 30,
+        startY: 30,
 
-      head: [["Metric", "Value"]],
+        head: [["Metric", "Value"]],
 
-      body: [
-        ["Doctors", summary.totalDoctors],
-        ["Patients", summary.totalPatients],
-        ["Departments", summary.totalDepartments],
-        ["Appointments", summary.totalAppointments],
-        ["Completed", summary.completed],
-        ["Pending", summary.pending],
-        ["Cancelled", summary.cancelled],
-      ],
+        body: [
+          ["Doctors", summary.totalDoctors],
+          ["Patients", summary.totalPatients],
+          ["Departments", summary.totalDepartments],
+          ["Appointments", summary.totalAppointments],
+          ["Completed", summary.completed],
+          ["Pending", summary.pending],
+          ["Cancelled", summary.cancelled],
+        ],
 
-    });
+      });
 
-    doc.save("Hospital_Report.pdf");
+      doc.save("Hospital_Report.pdf");
 
+    } catch (error) {
+      console.error(error);
+      alert("Could not export the report.");
+    }
   };
 
   // ===========================
   // EXPORT EXCEL
   // ===========================
 
-  const exportExcel = () => {
+  const exportExcel = async () => {
+    try {
+      const [XLSX, { saveAs }] = await Promise.all([import("xlsx"), import("file-saver")]);
 
-    const worksheet =
-      XLSX.utils.json_to_sheet(
-        recentAppointments
+      const worksheet =
+        XLSX.utils.json_to_sheet(
+          recentAppointments
+        );
+
+      const workbook =
+        XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        "Appointments"
       );
 
-    const workbook =
-      XLSX.utils.book_new();
+      const excelBuffer =
+        XLSX.write(workbook, {
+          bookType: "xlsx",
+          type: "array",
+        });
 
-    XLSX.utils.book_append_sheet(
-      workbook,
-      worksheet,
-      "Appointments"
-    );
+      const file = new Blob(
+        [excelBuffer],
+        {
+          type:
+            "application/octet-stream",
+        }
+      );
 
-    const excelBuffer =
-      XLSX.write(workbook, {
-        bookType: "xlsx",
-        type: "array",
-      });
+      saveAs(
+        file,
+        "Hospital_Report.xlsx"
+      );
 
-    const file = new Blob(
-      [excelBuffer],
-      {
-        type:
-          "application/octet-stream",
-      }
-    );
-
-    saveAs(
-      file,
-      "Hospital_Report.xlsx"
-    );
-
+    } catch (error) {
+      console.error(error);
+      alert("Could not export the report.");
+    }
   };
 
   if (loading) {
@@ -655,8 +675,7 @@ function Card({ title, value }) {
 
 function StatusBadge({ status }) {
 
-  let classes =
-    "bg-gray-100 text-gray-700";
+  let classes;
 
   switch (status) {
 

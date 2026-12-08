@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
 import api from "../../services/api";
 
 import Sidebar from "../../components/common/Sidebar";
@@ -15,18 +14,21 @@ export default function Staff() {
     role: "doctor",
   });
 
-  useEffect(() => {
-    fetchStaff();
-  }, []);
-
-  const fetchStaff = async () => {
+  const fetchStaff = useCallback(async () => {
     try {
       const res = await api.get("/admin/staff");
       setStaff(res.data.staff);
     } catch (err) {
       console.log(err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchStaff();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchStaff]);
 
   const handleChange = (e) => {
     setForm({

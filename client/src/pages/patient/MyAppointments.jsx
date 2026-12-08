@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -13,29 +13,21 @@ import {
 
 export default function MyAppointments() {
   const [appointments, setAppointments] = useState([]);
-  const [filteredAppointments, setFilteredAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetchAppointments();
-  }, []);
+  const filteredAppointments = appointments.filter(
+    (appointment) =>
+      appointment.doctor_name
+        ?.toLowerCase()
+        .includes(search.toLowerCase()) ||
+      appointment.reason
+        ?.toLowerCase()
+        .includes(search.toLowerCase())
+  );
 
-  useEffect(() => {
-    const filtered = appointments.filter(
-      (appointment) =>
-        appointment.doctor_name
-          ?.toLowerCase()
-          .includes(search.toLowerCase()) ||
-        appointment.reason
-          ?.toLowerCase()
-          .includes(search.toLowerCase())
-    );
-
-    setFilteredAppointments(filtered);
-  }, [search, appointments]);
-
-  const fetchAppointments = async () => {
+  const fetchAppointments = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -49,38 +41,22 @@ export default function MyAppointments() {
       );
 
       setAppointments(res.data.appointments || []);
-      setFilteredAppointments(res.data.appointments || []);
     } catch (error) {
       console.error(error);
 
       // Demo Data
-      const demoAppointments = [
-        {
-          id: 1,
-          doctor_name: "Dr. Sharma",
-          specialization: "Cardiology",
-          appointment_date: "2026-08-10",
-          appointment_time: "10:00 AM",
-          reason: "Chest Pain",
-          status: "Confirmed",
-        },
-        {
-          id: 2,
-          doctor_name: "Dr. Rajesh",
-          specialization: "General Medicine",
-          appointment_date: "2026-08-15",
-          appointment_time: "11:30 AM",
-          reason: "Fever",
-          status: "Pending",
-        },
-      ];
-
-      setAppointments(demoAppointments);
-      setFilteredAppointments(demoAppointments);
+      setLoadError("Could not load this information. Refresh the page to try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchAppointments();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchAppointments]);
 
   const getBadge = (status) => {
     switch (status) {
@@ -107,6 +83,7 @@ export default function MyAppointments() {
 
       <div className="flex-1">
         <Navbar title="My Appointments" />
+        {loadError && <p role="alert" className="hospital-error px-6 py-3">{loadError}</p>}
 
         <div className="p-6">
 

@@ -1,3 +1,4 @@
+const { randomUUID } = require("node:crypto");
 const pool = require("../config/db");
 
 // ==========================================
@@ -25,8 +26,8 @@ exports.getAllBills = async (req, res) => {
 
       FROM bills b
 
-      LEFT JOIN users p
-        ON b.patient_id = p.id
+      LEFT JOIN patients patient ON b.patient_id = patient.id
+      LEFT JOIN users p ON patient.user_id = p.id
 
       LEFT JOIN doctors d
         ON b.doctor_id = d.id
@@ -79,8 +80,8 @@ exports.getBillById = async (req, res) => {
 
       FROM bills b
 
-      LEFT JOIN users p
-        ON b.patient_id = p.id
+      LEFT JOIN patients patient ON b.patient_id = patient.id
+      LEFT JOIN users p ON patient.user_id = p.id
 
       LEFT JOIN doctors d
         ON b.doctor_id = d.id
@@ -135,8 +136,15 @@ exports.createBill = async (req, res) => {
       payment_method,
     } = req.body;
 
-    const invoice_number =
-      "INV-" + Date.now();
+    const fees = [consultation_fee, lab_fee, medicine_fee].map((fee) => Number(fee ?? 0));
+    const total = amount == null
+      ? fees.reduce((cents, fee) => cents + Math.round(fee * 100), 0) / 100
+      : Number(amount);
+    if (!patient_id || [...fees, total].some((value) => !Number.isFinite(value) || value < 0 || value >= 1e10)) {
+      return res.status(400).json({ message: "Choose a patient and enter valid, non-negative fees." });
+    }
+
+    const invoice_number = "INV-" + randomUUID();
 
     const result = await pool.query(
       `
@@ -165,10 +173,8 @@ exports.createBill = async (req, res) => {
         appointment_id,
         patient_id,
         doctor_id,
-        amount,
-        consultation_fee || 0,
-        lab_fee || 0,
-        medicine_fee || 0,
+        total,
+        ...fees,
         "Pending",
         payment_method || null,
         invoice_number,
@@ -386,7 +392,7 @@ exports.getAppointmentsForBilling = async (req, res) => {
         a.appointment_date,
         a.appointment_time,
 
-        u.id AS patient_id,
+        a.patient_id,
         u.name AS patient_name,
 
         d.id AS doctor_id,
@@ -394,8 +400,8 @@ exports.getAppointmentsForBilling = async (req, res) => {
 
       FROM appointments a
 
-      JOIN users u
-        ON a.patient_id = u.id
+      JOIN patients patient ON a.patient_id = patient.id
+      JOIN users u ON patient.user_id = u.id
 
       JOIN doctors d
         ON a.doctor_id = d.id

@@ -1,20 +1,22 @@
-import Sidebar from "../../components/common/Sidebar";
-import Navbar from "../../components/common/Navbar";
+import { Link } from "react-router-dom";
+import WorkspacePage from "../../components/common/WorkspacePage";
+import useFetch from "../../hooks/useFetch";
 
 export default function Dashboard() {
+  const { rows, loading, error } = useFetch("/laboratory/tests");
+  const completed = rows.filter(({ status }) => status.toLowerCase() === "completed").length;
   return (
-    <div className="flex min-h-screen bg-gray-100">
-      <Sidebar role="laboratory" />
-
-      <div className="flex-1">
-        <Navbar title="Laboratory Dashboard" />
-
-        <div className="p-8">
-          <h1 className="text-3xl font-bold">
-            Laboratory Dashboard
-          </h1>
-        </div>
+    <WorkspacePage role="laboratory" title="Laboratory Dashboard">
+      {error && <p role="alert" className="hospital-error">{error}</p>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Link to="/laboratory/tests" className="hospital-panel hospital-action">
+          <span>Test requests</span><strong>{loading || error ? "—" : rows.length}</strong>
+        </Link>
+        <Link to="/laboratory/reports" className="hospital-panel hospital-action">
+          <span>Completed tests</span><strong>{loading || error ? "—" : completed}</strong>
+        </Link>
       </div>
-    </div>
+      <Link to="/laboratory/upload-report" className="hospital-link">Add a report</Link>
+    </WorkspacePage>
   );
 }

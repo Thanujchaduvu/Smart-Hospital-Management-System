@@ -3,52 +3,38 @@ import axios from "axios";
 
 export default function EditDoctorModal({
   doctor,
-  isOpen,
   onClose,
   onUpdated,
 }) {
-  const [form, setForm] = useState({
-    department_id: "",
-    specialization: "",
-    qualification: "",
-    experience: "",
-  });
+  const [form, setForm] = useState(() => ({
+    department_id: doctor.department_id ?? "",
+    specialization: doctor.specialization ?? "",
+    qualification: doctor.qualification ?? "",
+    experience: doctor.experience ?? "",
+  }));
 
   const [departments, setDepartments] = useState([]);
-
   useEffect(() => {
-    if (doctor) {
-      setForm({
-        department_id: doctor.department_id || "",
-        specialization: doctor.specialization || "",
-        qualification: doctor.qualification || "",
-        experience: doctor.experience || "",
-      });
-    }
-  }, [doctor]);
+    const fetchDepartments = async () => {
+      try {
+        const token = localStorage.getItem("token");
 
-  useEffect(() => {
-    fetchDepartments();
+        const res = await axios.get(
+          `${import.meta.env.VITE_API_URL}/api/admin/departments`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        setDepartments(res.data);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    void fetchDepartments();
   }, []);
-
-  const fetchDepartments = async () => {
-    try {
-      const token = localStorage.getItem("token");
-
-      const res = await axios.get(
-        `${import.meta.env.VITE_API_URL}/api/admin/departments`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      setDepartments(res.data);
-    } catch (err) {
-      console.error(err);
-    }
-  };
 
   const handleChange = (e) => {
     setForm({
@@ -80,8 +66,6 @@ export default function EditDoctorModal({
       alert("Failed to update doctor");
     }
   };
-
-  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center">

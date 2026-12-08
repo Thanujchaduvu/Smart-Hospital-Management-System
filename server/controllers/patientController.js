@@ -121,7 +121,7 @@ exports.getAppointments = async (req, res) => {
         d.id AS doctor_id,
 
         u.name AS doctor_name,
-        u.department
+        dep.name AS department
 
       FROM appointments a
 
@@ -130,6 +130,9 @@ exports.getAppointments = async (req, res) => {
 
       JOIN users u
         ON d.user_id = u.id
+
+      LEFT JOIN departments dep
+        ON d.department_id = dep.id
 
       WHERE a.patient_id = $1
 
@@ -282,6 +285,9 @@ exports.bookAppointment = async (req, res) => {
     });
 
   } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({ message: "Doctor already has an appointment at this time." });
+    }
 
     console.error(error);
 
@@ -333,6 +339,7 @@ exports.getLabReports = async (req, res) => {
 
         lr.id AS report_id,
         lr.report_file,
+        lr.pdf_data IS NOT NULL AS has_pdf,
         lr.result,
         lr.remarks,
         lr.uploaded_at,
@@ -579,7 +586,7 @@ exports.updateProfile = async (req, res) => {
         address,
         gender,
         blood_group,
-        date_of_birth,
+        date_of_birth || null,
         emergency_contact,
         userId,
       ]
@@ -687,7 +694,7 @@ exports.getPrescriptions = async (req, res) => {
 // =============================
 exports.getMedicalHistory = async (req, res) => {
   try {
-    const patientId = req.user.id;
+    const userId = req.user.id;
 
     const result = await pool.query(
       `
@@ -704,10 +711,10 @@ exports.getMedicalHistory = async (req, res) => {
         ON a.doctor_id = d.id
       JOIN users u
         ON d.user_id = u.id
-      WHERE a.patient_id = $1
+      WHERE a.patient_id = (SELECT id FROM patients WHERE user_id = $1)
       ORDER BY a.appointment_date DESC
       `,
-      [patientId]
+      [userId]
     );
 
     res.status(200).json({

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -10,25 +10,17 @@ import {
 
 export default function Billing() {
   const [bills, setBills] = useState([]);
-  const [filteredBills, setFilteredBills] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetchBills();
-  }, []);
+  const filteredBills = bills.filter((bill) =>
+    bill.invoice_number
+      ?.toLowerCase()
+      .includes(search.toLowerCase())
+  );
 
-  useEffect(() => {
-    const filtered = bills.filter((bill) =>
-      bill.invoice_number
-        ?.toLowerCase()
-        .includes(search.toLowerCase())
-    );
-
-    setFilteredBills(filtered);
-  }, [search, bills]);
-
-  const fetchBills = async () => {
+  const fetchBills = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -42,44 +34,22 @@ export default function Billing() {
       );
 
       setBills(res.data.bills || []);
-      setFilteredBills(res.data.bills || []);
     } catch (error) {
       console.error(error);
 
       // Demo Data
-      const demoBills = [
-        {
-          id: 1,
-          invoice_number: "INV-1001",
-          doctor_name: "Dr. Sharma",
-          consultation_fee: 500,
-          lab_fee: 800,
-          medicine_fee: 350,
-          amount: 1650,
-          payment_status: "Paid",
-          payment_method: "UPI",
-          created_at: "2026-08-01",
-        },
-        {
-          id: 2,
-          invoice_number: "INV-1002",
-          doctor_name: "Dr. Rajesh",
-          consultation_fee: 700,
-          lab_fee: 600,
-          medicine_fee: 450,
-          amount: 1750,
-          payment_status: "Pending",
-          payment_method: "Cash",
-          created_at: "2026-08-03",
-        },
-      ];
-
-      setBills(demoBills);
-      setFilteredBills(demoBills);
+      setLoadError("Could not load this information. Refresh the page to try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchBills();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchBills]);
 
   const totalAmount = filteredBills.reduce(
     (sum, bill) => sum + Number(bill.amount),
@@ -92,6 +62,7 @@ export default function Billing() {
 
       <div className="flex-1">
         <Navbar title="Billing" />
+        {loadError && <p role="alert" className="hospital-error px-6 py-3">{loadError}</p>}
 
         <div className="p-6">
 

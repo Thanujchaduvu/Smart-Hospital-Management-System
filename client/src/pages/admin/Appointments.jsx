@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -6,11 +6,7 @@ import Navbar from "../../components/common/Navbar";
 export default function Appointments() {
   const [appointments, setAppointments] = useState([]);
 
-  useEffect(() => {
-    fetchAppointments();
-  }, []);
-
-  const fetchAppointments = async () => {
+  const fetchAppointments = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -27,7 +23,14 @@ export default function Appointments() {
     } catch (err) {
       console.error("Error fetching appointments:", err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchAppointments();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchAppointments]);
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this appointment?")) return;

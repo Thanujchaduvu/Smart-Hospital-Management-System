@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
 
 export default function Departments() {
   const [departments, setDepartments] = useState([]);
-  const [filtered, setFiltered] = useState([]);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -13,19 +12,11 @@ export default function Departments() {
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetchDepartments();
-  }, []);
+  const filtered = departments.filter((d) =>
+    d.name.toLowerCase().includes(search.toLowerCase())
+  );
 
-  useEffect(() => {
-    setFiltered(
-      departments.filter((d) =>
-        d.name.toLowerCase().includes(search.toLowerCase())
-      )
-    );
-  }, [search, departments]);
-
-  const fetchDepartments = async () => {
+  const fetchDepartments = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -39,11 +30,17 @@ export default function Departments() {
       );
 
       setDepartments(res.data.departments);
-      setFiltered(res.data.departments);
     } catch (err) {
       console.error(err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchDepartments();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchDepartments]);
 
   const saveDepartment = async () => {
     try {

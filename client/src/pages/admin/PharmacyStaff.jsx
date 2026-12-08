@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 
 import Sidebar from "../../components/common/Sidebar";
@@ -24,11 +24,7 @@ export default function PharmacyStaff() {
     phone: "",
   });
 
-  useEffect(() => {
-    fetchStaff();
-  }, []);
-
-  const fetchStaff = async () => {
+  const fetchStaff = useCallback(async () => {
 
     try {
 
@@ -49,7 +45,14 @@ export default function PharmacyStaff() {
 
     }
 
-  };
+  }, [token]);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchStaff();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchStaff]);
 
   const resetForm = () => {
 

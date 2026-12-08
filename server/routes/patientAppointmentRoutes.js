@@ -6,8 +6,8 @@ const { verifyRole } = require("../middleware/roleMiddleware");
 
 const {
   bookAppointment,
-  getMyAppointments,
-} = require("../controllers/patientAppointmentController");
+  getAppointments,
+} = require("../controllers/patientController");
 
 router.post(
   "/",
@@ -20,7 +20,7 @@ router.get(
   "/",
   verifyToken,
   verifyRole("patient"),
-  getMyAppointments
+  getAppointments
 );
 
 module.exports = router;

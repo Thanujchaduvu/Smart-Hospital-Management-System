@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 // Authentication
@@ -14,10 +15,9 @@ import Dashboard from "../pages/admin/Dashboard";
 import DoctorManagement from "../pages/admin/DoctorManagement";
 import Patients from "../pages/admin/Patients";
 import Appointments from "../pages/admin/Appointments";
-import Reports from "../pages/admin/Reports";
-import AdminBilling from "../pages/admin/Billing";
 import Departments from "../pages/admin/Departments";
-import AdminSettings from "../pages/admin/Settings";
+import ChangePassword from "../pages/common/ChangePassword";
+import NotFound from "../components/common/NotFound";
 import AddDoctor from "../pages/admin/AddDoctor";
 import LaboratoryStaff from "../pages/admin/LaboratoryStaff";
 import PharmacyStaff from "../pages/admin/PharmacyStaff";
@@ -32,7 +32,8 @@ import LabReports from "../pages/patient/LabReports";
 import Pharmacy from "../pages/patient/Pharmacy";
 import Prescriptions from "../pages/patient/Prescriptions";
 import Profile from "../pages/patient/Profile";
-import Settings from "../pages/patient/Settings";
+import PatientHistory from "../pages/patient/MedicalHistory";
+import PatientNotifications from "../pages/patient/Notifications";
 
 // Doctor Dashboard
 import DoctorDashboard from "../pages/doctor/Dashboard";
@@ -44,10 +45,47 @@ import LaboratoryTests from "../pages/laboratory/Tests";
 import UploadReport from "../pages/laboratory/UploadReport";
 import LaboratoryReports from "../pages/laboratory/Reports";
 import LaboratoryAnalytics from "../pages/laboratory/Analytics";
-import LaboratorySettings from "../pages/laboratory/Settings";
+
 
 //pharmacy
 import PharmacyDashboard from "../pages/pharmacy/Dashboard";
+import PharmacyInventory from "../pages/pharmacy/Inventory";
+import PharmacyMedicines from "../pages/pharmacy/Medicines";
+import PharmacyBilling from "../pages/pharmacy/Billing";
+import PharmacySales from "../pages/pharmacy/Sales";
+import PharmacyPrescriptions from "../pages/pharmacy/Prescriptions";
+import PharmacyAnalytics from "../pages/pharmacy/Analytics";
+import DoctorPatients from "../pages/doctor/Patients";
+import DoctorMedicalHistory from "../pages/doctor/MedicalHistory";
+import Prescription from "../pages/doctor/Prescription";
+import RequestLabTest from "../pages/doctor/RequestLabTest";
+
+const Reports = lazy(() => import("../pages/admin/Reports"));
+const AdminBilling = lazy(() => import("../pages/admin/Billing"));
+
+const workspaceRoutes = {
+  doctor: [
+    ["patients", <DoctorPatients />],
+    ["patients/:id", <DoctorMedicalHistory />],
+    ["prescriptions", <Prescription />],
+    ["lab-tests", <RequestLabTest />],
+    ["settings", <ChangePassword role="doctor" />],
+  ],
+  patient: [
+    ["medical-history", <PatientHistory />],
+    ["notifications", <PatientNotifications />],
+  ],
+  pharmacy: [
+    ["inventory", <PharmacyInventory />],
+    ["medicines", <PharmacyMedicines />],
+    ["prescriptions", <PharmacyPrescriptions />],
+    ["sales", <PharmacySales />],
+    ["billing", <PharmacyBilling />],
+    ["analytics", <PharmacyAnalytics />],
+    ["settings", <ChangePassword role="pharmacy" />],
+  ],
+};
+
 export default function AppRoutes() {
   return (
     <BrowserRouter>
@@ -55,6 +93,7 @@ export default function AppRoutes() {
         {/* ================= Authentication ================= */}
 
         <Route path="/" element={<Login />} />
+        <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route
@@ -157,7 +196,7 @@ export default function AppRoutes() {
           path="/admin/settings"
           element={
             <ProtectedRoute role="admin">
-              <AdminSettings />
+              <ChangePassword role="admin" />
             </ProtectedRoute>
           }
         />
@@ -189,7 +228,7 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        <Route 
+        <Route
           path="/patient/billing"
           element={<ProtectedRoute role="patient">
             <Billing />
@@ -198,33 +237,33 @@ export default function AppRoutes() {
          />
 
         <Route
-          path="/patient/lab-reports" 
+          path="/patient/lab-reports"
           element={
             <ProtectedRoute role="patient">
               <LabReports />
             </ProtectedRoute>} />
 
-        <Route 
-          path="/patient/pharmacy" 
+        <Route
+          path="/patient/pharmacy"
           element={<ProtectedRoute role="patient">
             <Pharmacy />
           </ProtectedRoute>} />
 
-        <Route 
-          path="/patient/prescriptions" 
+        <Route
+          path="/patient/prescriptions"
           element={<ProtectedRoute role="patient">
             <Prescriptions />
           </ProtectedRoute>} />
 
-        <Route 
-          path="/patient/profile" 
+        <Route
+          path="/patient/profile"
           element={<ProtectedRoute role="patient">
             <Profile />
           </ProtectedRoute>} />
 
-        <Route 
+        <Route
           path="/patient/settings" element={<ProtectedRoute role="patient">
-            <Settings />
+            <ChangePassword role="patient" />
           </ProtectedRoute>} />
 
 
@@ -248,7 +287,7 @@ export default function AppRoutes() {
          }
         />
         {/* ================= Laboratory ================= */}
-        
+
         <Route
           path="/laboratory/dashboard"
           element={
@@ -298,11 +337,11 @@ export default function AppRoutes() {
           path="/laboratory/settings"
           element={
             <ProtectedRoute role="laboratory">
-              <LaboratorySettings />
+              <ChangePassword role="laboratory" />
             </ProtectedRoute>
         }
         />
-        
+
         {/* ================= pharmacy ================= */}
 
         <Route
@@ -315,10 +354,16 @@ export default function AppRoutes() {
         />
         {/* ================= 404 ================= */}
 
-        <Route
-          path="*"
-          element={<Navigate to="/" replace />}
-        />
+        {Object.entries(workspaceRoutes).flatMap(([role, routes]) =>
+          routes.map(([path, page]) => (
+            <Route
+              key={`/${role}/${path}`}
+              path={`/${role}/${path}`}
+              element={<ProtectedRoute role={role}>{page}</ProtectedRoute>}
+            />
+          ))
+        )}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );

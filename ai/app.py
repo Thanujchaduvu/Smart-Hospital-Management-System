@@ -8,11 +8,12 @@ CORS(app)
 @app.route("/predict", methods=["POST"])
 def predict():
 
-    data = request.json
+    data = request.get_json(silent=True)
+    symptoms = data.get("symptoms") if isinstance(data, dict) else None
+    if not isinstance(symptoms, str) or not symptoms.strip():
+        return jsonify({"error": "Symptoms must be a non-empty string."}), 400
 
-    symptoms = data.get("symptoms")
-
-    symptoms = symptoms.lower()
+    symptoms = symptoms.strip().lower()
 
     if "fever" in symptoms and "cough" in symptoms:
         prediction = "Possible Flu"

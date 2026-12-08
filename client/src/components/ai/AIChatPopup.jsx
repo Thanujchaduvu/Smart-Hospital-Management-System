@@ -1,200 +1,165 @@
-import { useState } from "react";
-import axios from "axios";
-import {
-  FaRobot,
-  FaPaperPlane,
-  FaTrash,
-} from "react-icons/fa";
+import { useEffect, useRef, useState } from "react";
+import { FaCommentMedical, FaPaperPlane, FaTimes } from "react-icons/fa";
+import api from "../../services/api";
 
-export default function AIChatPopup() {
-  const [messages, setMessages] = useState([
-    {
-      sender: "ai",
-      text: "👋 Hello! I'm your AI Health Assistant. How can I help you today?",
-    },
-  ]);
+const maxQuestionLength = 1200;
+const suggestions = [
+  "What should I bring to my appointment?",
+  "What questions should I ask my pharmacist?",
+  "What do common blood test terms mean?",
+];
 
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
+export default function AIChatPopup({ open, close }) {
+  const [messages, setMessages] = useState([]);
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState("");
+  const [failure, setFailure] = useState(null);
+  const field = useRef(null);
+  const thread = useRef(null);
+  const request = useRef(null);
 
-  const sendMessage = async () => {
-    if (!input.trim()) return;
+  useEffect(() => {
+    if (open) field.current?.focus();
+  }, [open]);
 
-    const question = input;
+  useEffect(() => {
+    if (open && thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [open, messages, pending, failure]);
 
-    setMessages((prev) => [
-      ...prev,
-      {
-        sender: "user",
-        text: question,
-      },
-    ]);
+  useEffect(() => () => request.current?.abort(), []);
 
-    setInput("");
-    setLoading(true);
+  async function send(question) {
+    if (!question.trim() || request.current) return;
+
+    const controller = new AbortController();
+    request.current = controller;
+    setDraft("");
+    setFailure(null);
+    setPending(question);
 
     try {
-      const token = localStorage.getItem("token");
-
-      const res = await axios.post(
-        `${import.meta.env.VITE_API_URL}/api/ai/chat`,
-        {
-          message: question,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: "ai",
-          text: res.data.reply,
-        },
+      const history = messages.slice(-8).map(({ role, text }) => ({
+        role,
+        text: role === "model" ? text.slice(0, 2500) : text,
+      }));
+      const { data } = await api.post("/ai/chat", { message: question, history }, {
+        signal: controller.signal,
+        timeout: 30000,
+      });
+      if (controller.signal.aborted) return;
+      setMessages((previous) => [...previous,
+        { role: "user", text: question },
+        { role: "model", text: data.reply },
       ]);
-    } catch (err) {
-      console.error(err);
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: "ai",
-          text: "❌ Unable to connect to the AI Assistant.",
-        },
-      ]);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const status = error.response?.status;
+      let message = error.response?.data?.message || "Could not reach the assistant. Check your connection and retry.";
+      if (status === 401) message = "Your session ended. Sign in again to use the assistant.";
+      setFailure({ question, message });
+    } finally {
+      if (request.current === controller) {
+        request.current = null;
+        setPending("");
+      }
     }
+  }
 
-    setLoading(false);
-  };
+  function reset() {
+    request.current?.abort();
+    request.current = null;
+    setPending("");
+    setFailure(null);
+    setMessages([]);
+    setDraft("");
+    field.current?.focus();
+  }
+
+  function populate(question) {
+    setDraft(question);
+    field.current?.focus();
+  }
 
   return (
-    <div className="fixed bottom-24 right-6 w-[380px] h-[600px] bg-white rounded-2xl shadow-2xl border flex flex-col z-50">
-
-      {/* Header */}
-
-      <div className="bg-gradient-to-r from-blue-600 to-cyan-500 text-white p-4 rounded-t-2xl">
-
-        <div className="flex items-center gap-3">
-
-          <FaRobot size={28} />
-
-          <div>
-
-            <h2 className="font-bold text-lg">
-              AI Health Assistant
-            </h2>
-
-            <p className="text-sm opacity-90">
-              Powered by Gemini AI
-            </p>
-
-          </div>
-
+    <section
+      id="health-assistant"
+      className="assistant-panel"
+      aria-labelledby="assistant-heading"
+      hidden={!open}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") close();
+      }}
+    >
+      <header className="assistant-header">
+        <span className="assistant-icon"><FaCommentMedical aria-hidden="true" /></span>
+        <div className="assistant-title">
+          <h2 id="assistant-heading">Health assistant</h2>
+          <p>General health information</p>
         </div>
+        <button type="button" className="assistant-close" aria-label="Close assistant" onClick={close}>
+          <FaTimes aria-hidden="true" />
+        </button>
+      </header>
 
+      <div className="assistant-actions">
+        <p>For an emergency, call local emergency services.</p>
+        <button type="button" onClick={reset} disabled={!messages.length && !pending && !failure && !draft}>
+          New chat
+        </button>
       </div>
 
-      {/* Messages */}
-
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50">
-
-        {messages.map((msg, index) => (
-
-          <div
-            key={index}
-            className={`flex ${
-              msg.sender === "user"
-                ? "justify-end"
-                : "justify-start"
-            }`}
-          >
-
-            <div
-              className={`max-w-[80%] px-4 py-3 rounded-2xl ${
-                msg.sender === "user"
-                  ? "bg-blue-600 text-white"
-                  : "bg-white shadow text-gray-800"
-              }`}
-            >
-              {msg.text}
+      <div className="assistant-thread" ref={thread}>
+        {!messages.length && !pending && !failure && (
+          <div className="assistant-welcome">
+            <h3>What would you like to understand?</h3>
+            <p>Ask about medical terms or prepare questions for your care team.</p>
+            <div className="assistant-suggestions">
+              {suggestions.map((question) => (
+                <button key={question} type="button" onClick={() => populate(question)}>{question}</button>
+              ))}
             </div>
-
-          </div>
-
-        ))}
-
-        {loading && (
-          <div className="text-gray-500 text-sm">
-            🤖 AI is typing...
           </div>
         )}
-
+        <div role="log" aria-label="Conversation" className="assistant-messages">
+          {messages.map(({ role, text }, index) => (
+            <div key={index} className={`assistant-message assistant-message--${role}`}>
+              <span className="sr-only">{role === "user" ? "You: " : "Assistant: "}</span>
+              {text}
+            </div>
+          ))}
+        </div>
+        {(pending || failure) && <div className="assistant-message assistant-message--user">{pending || failure.question}</div>}
+        {pending && <p className="assistant-status" role="status">Preparing a reply…</p>}
+        {failure && (
+          <div className="assistant-failure">
+            <p role="alert">{failure.message}</p>
+            <button type="button" onClick={() => send(failure.question)}>Retry</button>
+          </div>
+        )}
       </div>
 
-      {/* Suggested Questions */}
-
-      <div className="px-3 pt-2 flex flex-wrap gap-2">
-
-        {[
-          "Explain my prescription",
-          "Healthy diet",
-          "Fever causes",
-        ].map((item) => (
-          <button
-            key={item}
-            onClick={() => setInput(item)}
-            className="text-xs bg-blue-100 text-blue-700 px-3 py-1 rounded-full hover:bg-blue-200"
-          >
-            {item}
+      <form className="assistant-form" onSubmit={(event) => {
+        event.preventDefault();
+        void send(draft.trim());
+      }}>
+        <label className="sr-only" htmlFor="assistant-question">Your health question</label>
+        <div className="assistant-composer">
+          <textarea
+            ref={field}
+            id="assistant-question"
+            rows={2}
+            maxLength={maxQuestionLength}
+            placeholder="Ask a general health question"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            aria-describedby="assistant-privacy"
+          />
+          <button type="submit" aria-label="Send question" disabled={Boolean(pending) || !draft.trim()}>
+            <FaPaperPlane aria-hidden="true" />
           </button>
-        ))}
-
-      </div>
-
-      {/* Input */}
-
-      <div className="border-t p-3 flex gap-2">
-
-        <input
-          type="text"
-          placeholder="Ask anything..."
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              sendMessage();
-            }
-          }}
-          className="flex-1 border rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-blue-500"
-        />
-
-        <button
-          onClick={sendMessage}
-          disabled={loading}
-          className="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-xl"
-        >
-          <FaPaperPlane />
-        </button>
-
-        <button
-          onClick={() =>
-            setMessages([
-              {
-                sender: "ai",
-                text: "👋 Hello! I'm your AI Health Assistant.",
-              },
-            ])
-          }
-          className="bg-red-500 hover:bg-red-600 text-white p-3 rounded-xl"
-        >
-          <FaTrash />
-        </button>
-
-      </div>
-
-    </div>
+        </div>
+        <p id="assistant-privacy">Messages are sent to Gemini. Leave out names, IDs, and medical records.</p>
+      </form>
+    </section>
   );
 }

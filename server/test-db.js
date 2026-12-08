@@ -1,27 +1,16 @@
-require("dotenv").config();
+require("dotenv").config({ quiet: true });
+const db = require("./config/db");
 
-const mysql = require("mysql2/promise");
-
-async function testConnection() {
+async function main() {
   try {
-    const connection = await mysql.createConnection({
-      host: process.env.DB_HOST,
-      port: Number(process.env.DB_PORT),
-      user: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_NAME,
-    });
-
-    console.log("✅ Database Connected Successfully");
-
-    const [rows] = await connection.query("SELECT 1");
-    console.log(rows);
-
-    await connection.end();
-  } catch (err) {
-    console.error("❌ Database Connection Failed");
-    console.error(err);
+    await db.query("SELECT 1");
+    console.log("PostgreSQL connection verified.");
+  } catch (error) {
+    console.error("PostgreSQL connection failed:", error.code || error.message);
+    process.exitCode = 1;
+  } finally {
+    await db.end();
   }
 }
 
-testConnection();
+void main();

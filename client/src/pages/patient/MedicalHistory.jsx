@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -12,29 +12,21 @@ import {
 
 export default function MedicalHistory() {
   const [history, setHistory] = useState([]);
-  const [filteredHistory, setFilteredHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetchHistory();
-  }, []);
+  const filteredHistory = history.filter(
+    (item) =>
+      item.doctor_name
+        ?.toLowerCase()
+        .includes(search.toLowerCase()) ||
+      item.reason
+        ?.toLowerCase()
+        .includes(search.toLowerCase())
+  );
 
-  useEffect(() => {
-    const filtered = history.filter(
-      (item) =>
-        item.doctor_name
-          ?.toLowerCase()
-          .includes(search.toLowerCase()) ||
-        item.reason
-          ?.toLowerCase()
-          .includes(search.toLowerCase())
-    );
-
-    setFilteredHistory(filtered);
-  }, [search, history]);
-
-  const fetchHistory = async () => {
+  const fetchHistory = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -48,40 +40,22 @@ export default function MedicalHistory() {
       );
 
       setHistory(res.data.history || []);
-      setFilteredHistory(res.data.history || []);
     } catch (error) {
       console.error(error);
 
       // Demo Data
-      const demoHistory = [
-        {
-          id: 1,
-          appointment_date: "2026-07-10",
-          appointment_time: "10:00 AM",
-          doctor_name: "Dr. Sharma",
-          specialization: "Cardiology",
-          reason: "Chest Pain",
-          diagnosis: "Mild Hypertension",
-          status: "Completed",
-        },
-        {
-          id: 2,
-          appointment_date: "2026-06-15",
-          appointment_time: "11:30 AM",
-          doctor_name: "Dr. Rajesh",
-          specialization: "General Medicine",
-          reason: "Fever",
-          diagnosis: "Viral Infection",
-          status: "Completed",
-        },
-      ];
-
-      setHistory(demoHistory);
-      setFilteredHistory(demoHistory);
+      setLoadError("Could not load this information. Refresh the page to try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchHistory();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchHistory]);
 
   return (
     <div className="flex min-h-screen bg-gray-100">
@@ -89,6 +63,7 @@ export default function MedicalHistory() {
 
       <div className="flex-1">
         <Navbar title="Medical History" />
+        {loadError && <p role="alert" className="hospital-error px-6 py-3">{loadError}</p>}
 
         <div className="p-6">
 

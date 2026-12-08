@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -6,11 +6,7 @@ import Navbar from "../../components/common/Navbar";
 export default function Patients() {
   const [patients, setPatients] = useState([]);
 
-  useEffect(() => {
-    fetchPatients();
-  }, []);
-
-  const fetchPatients = async () => {
+  const fetchPatients = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -27,7 +23,14 @@ export default function Patients() {
     } catch (err) {
       console.error("Error fetching patients:", err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchPatients();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchPatients]);
 
   const handleDelete = async (id, name) => {
     const confirmDelete = window.confirm(

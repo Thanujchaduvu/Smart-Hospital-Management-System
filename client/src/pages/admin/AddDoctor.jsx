@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
@@ -19,12 +19,8 @@ export default function AddDoctor() {
     experience: "",
   });
 
-  useEffect(() => {
-    fetchDepartments();
-  }, []);
-
   // Fetch all departments
-  const fetchDepartments = async () => {
+  const fetchDepartments = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -41,7 +37,14 @@ export default function AddDoctor() {
     } catch (err) {
       console.error("Error loading departments:", err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchDepartments();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchDepartments]);
 
   const handleChange = (e) => {
     setForm({

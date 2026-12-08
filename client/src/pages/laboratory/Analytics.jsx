@@ -1,20 +1,24 @@
-import Sidebar from "../../components/common/Sidebar";
-import Navbar from "../../components/common/Navbar";
+import { Link } from "react-router-dom";
+import useFetch from "../../hooks/useFetch";
+import WorkspacePage from "../../components/common/WorkspacePage";
 
 export default function Analytics() {
+  const { rows, loading, error } = useFetch("/laboratory/tests");
+  const totals = Object.entries(rows.reduce((counts, { status }) => {
+    counts[status] = (counts[status] || 0) + 1;
+    return counts;
+  }, Object.create(null)));
+
   return (
-    <div className="flex min-h-screen bg-gray-100">
-      <Sidebar role="laboratory" />
-
-      <div className="flex-1">
-        <Navbar title="Laboratory Analytics" />
-
-        <div className="p-8">
-          <h1 className="text-3xl font-bold">
-            Laboratory Analytics
-          </h1>
-        </div>
+    <WorkspacePage role="laboratory" title="Laboratory Analytics">
+      {loading && <p role="status">Loading tests…</p>}
+      {error && <p role="alert" className="hospital-error">{error}</p>}
+      {!loading && !error && !totals.length && <p>No tests have been recorded.</p>}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {totals.map(([status, count]) => (
+          <Link className="hospital-panel hospital-action" to="/laboratory/tests" key={status}><span>{status}</span><strong>{count}</strong></Link>
+        ))}
       </div>
-    </div>
+    </WorkspacePage>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 
 import Sidebar from "../../components/common/Sidebar";
@@ -19,6 +19,7 @@ export default function Dashboard() {
   const token = localStorage.getItem("token");
 
   const [loading, setLoading] = useState(true);
+  const [failedSections, setFailedSections] = useState([]);
 
   const [dashboard, setDashboard] = useState({
     appointments: [],
@@ -29,11 +30,7 @@ export default function Dashboard() {
     notifications: [],
   });
 
-  useEffect(() => {
-    loadDashboard();
-  }, []);
-
-  const loadDashboard = async () => {
+  const loadDashboard = useCallback(async () => {
     try {
       const headers = {
         Authorization: `Bearer ${token}`,
@@ -44,7 +41,7 @@ export default function Dashboard() {
         prescriptions,
         reports,
         bills,
-      ] = await Promise.all([
+      ] = await Promise.allSettled([
         axios.get(
           `${import.meta.env.VITE_API_URL}/api/patient/appointments`,
           { headers }
@@ -68,22 +65,29 @@ export default function Dashboard() {
 
       setDashboard({
         appointments:
-          appointments.data.appointments || [],
+          appointments.value?.data.appointments || [],
 
         prescriptions:
-          prescriptions.data.prescriptions || [],
+          prescriptions.value?.data.prescriptions || [],
 
         reports:
-          reports.data.reports || [],
+          reports.value?.data.reports || [],
 
         bills:
-          bills.data.bills || [],
+          bills.value?.data.bills || [],
 
         pharmacyOrders: [],
 
         notifications: [],
       });
 
+      const sections = [
+        [appointments, "appointments"],
+        [prescriptions, "prescriptions"],
+        [reports, "lab reports"],
+        [bills, "billing"],
+      ];
+      setFailedSections(sections.filter(([result]) => result.status === "rejected").map(([, name]) => name));
     } catch (error) {
 
       console.error(error);
@@ -93,7 +97,14 @@ export default function Dashboard() {
       setLoading(false);
 
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      loadDashboard();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [loadDashboard]);
 
   return (
     <div className="flex min-h-screen bg-gray-100">
@@ -106,6 +117,11 @@ export default function Dashboard() {
 
         <div className="p-8">
 
+          {failedSections.length > 0 && (
+            <p role="alert" className="hospital-error mb-4">
+              Could not load {failedSections.join(", ")}. Refresh the page to try again.
+            </p>
+          )}
           <DashboardCards
             dashboard={dashboard}
             loading={loading}

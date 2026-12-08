@@ -1,181 +1,53 @@
 import { useState } from "react";
-
-import Sidebar from "../../components/common/Sidebar";
-import Navbar from "../../components/common/Navbar";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import useFetch from "../../hooks/useFetch";
+import { saveLabReport } from "../../services/laboratoryService";
+import WorkspacePage from "../../components/common/WorkspacePage";
 
 export default function UploadReport() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const { rows, loading, error } = useFetch("/laboratory/tests");
+  const tests = rows.filter(({ status }) => !["completed", "cancelled"].includes(status.toLowerCase()));
+  const [pending, setPending] = useState(false);
+  const [submissionError, setSubmissionError] = useState("");
 
-  const [formData, setFormData] = useState({
-
-    patient: "",
-
-    doctor: "",
-
-    category: "",
-
-    result: "",
-
-    remarks: "",
-
-    report: null,
-
-  });
+  async function submit(event) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    if (!form.get("report")?.size) form.delete("report");
+    setPending(true);
+    setSubmissionError("");
+    try {
+      await saveLabReport(form);
+      navigate("/laboratory/reports");
+    } catch (failure) {
+      setSubmissionError(failure.response?.data?.message || "Could not save the report.");
+    } finally {
+      setPending(false);
+    }
+  }
 
   return (
-
-    <div className="flex min-h-screen bg-gray-100">
-
-      <Sidebar role="laboratory" />
-
-      <div className="flex-1">
-
-        <Navbar title="Upload Laboratory Report" />
-
-        <div className="p-8">
-
-          <div className="bg-white rounded-xl shadow-lg p-8 max-w-4xl">
-
-            <h1 className="text-3xl font-bold mb-8">
-              Upload Laboratory Report
-            </h1>
-
-            <div className="grid grid-cols-2 gap-6">
-
-              <div>
-
-                <label className="block mb-2 font-medium">
-                  Patient
-                </label>
-
-                <input
-                  type="text"
-                  className="w-full border rounded-lg px-4 py-3"
-                  value={formData.patient}
-                  onChange={(e)=>
-                    setFormData({
-                      ...formData,
-                      patient:e.target.value
-                    })
-                  }
-                />
-
-              </div>
-
-              <div>
-
-                <label className="block mb-2 font-medium">
-                  Doctor
-                </label>
-
-                <input
-                  type="text"
-                  className="w-full border rounded-lg px-4 py-3"
-                  value={formData.doctor}
-                  onChange={(e)=>
-                    setFormData({
-                      ...formData,
-                      doctor:e.target.value
-                    })
-                  }
-                />
-
-              </div>
-
-              <div>
-
-                <label className="block mb-2 font-medium">
-                  Test Category
-                </label>
-
-                <input
-                  type="text"
-                  className="w-full border rounded-lg px-4 py-3"
-                  value={formData.category}
-                  onChange={(e)=>
-                    setFormData({
-                      ...formData,
-                      category:e.target.value
-                    })
-                  }
-                />
-
-              </div>
-
-              <div>
-
-                <label className="block mb-2 font-medium">
-                  Report PDF
-                </label>
-
-                <input
-                  type="file"
-                  className="w-full border rounded-lg px-4 py-3"
-                  onChange={(e)=>
-                    setFormData({
-                      ...formData,
-                      report:e.target.files[0]
-                    })
-                  }
-                />
-
-              </div>
-
-              <div className="col-span-2">
-
-                <label className="block mb-2 font-medium">
-                  Result
-                </label>
-
-                <textarea
-                  rows="4"
-                  className="w-full border rounded-lg px-4 py-3"
-                  value={formData.result}
-                  onChange={(e)=>
-                    setFormData({
-                      ...formData,
-                      result:e.target.value
-                    })
-                  }
-                />
-
-              </div>
-
-              <div className="col-span-2">
-
-                <label className="block mb-2 font-medium">
-                  Remarks
-                </label>
-
-                <textarea
-                  rows="4"
-                  className="w-full border rounded-lg px-4 py-3"
-                  value={formData.remarks}
-                  onChange={(e)=>
-                    setFormData({
-                      ...formData,
-                      remarks:e.target.value
-                    })
-                  }
-                />
-
-              </div>
-
-            </div>
-
-            <button
-              className="mt-8 bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg"
-            >
-              Upload Report
-            </button>
-
-          </div>
-
-        </div>
-
-      </div>
-
-    </div>
-
+    <WorkspacePage role="laboratory" title="Add Laboratory Report">
+      {loading && <p role="status">Loading tests…</p>}
+      {error && <p role="alert" className="hospital-error">{error}</p>}
+      {!loading && !error && !tests.length && <p>No tests are awaiting results. <Link className="hospital-link" to="/laboratory/tests">View tests</Link></p>}
+      {tests.length > 0 && (
+        <form className="hospital-panel hospital-form max-w-2xl" onSubmit={submit}>
+          <label>Test
+            <select name="test_id" defaultValue={params.get("test") || ""} required>
+              <option value="">Select a test</option>
+              {tests.map((test) => <option key={test.id} value={test.id}>{test.test_name} · {test.patient_name}</option>)}
+            </select>
+          </label>
+          <label>Result<textarea name="result" rows={4} required /></label>
+          <label>Remarks<textarea name="remarks" rows={3} /></label>
+          <label>PDF attachment (optional, up to 5 MB)<input name="report" type="file" accept=".pdf,application/pdf" /></label>
+          {submissionError && <p role="alert" className="hospital-error">{submissionError}</p>}
+          <button className="auth-primary" disabled={pending}>{pending ? "Saving…" : "Save report"}</button>
+        </form>
+      )}
+    </WorkspacePage>
   );
-
 }

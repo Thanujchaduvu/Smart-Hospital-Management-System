@@ -1,47 +1,52 @@
 const { generateResponse } = require("../services/geminiService");
 
-// ======================================
-// AI HEALTH ASSISTANT CHAT
-// ======================================
+const maxQuestionLength = 1200;
+const maxHistoryTurns = 8;
+const maxReplyContextLength = 2500;
+
+function isValidHistory(history) {
+  return Array.isArray(history) &&
+    history.length <= maxHistoryTurns &&
+    history.length % 2 === 0 &&
+    history.every((turn, index) => {
+      const role = index % 2 === 0 ? "user" : "model";
+      const maxLength = role === "user" ? maxQuestionLength : maxReplyContextLength;
+      return turn?.role === role &&
+        typeof turn.text === "string" &&
+        turn.text.trim().length > 0 &&
+        turn.text.length <= maxLength;
+    });
+}
 
 exports.chatWithAI = async (req, res) => {
+  const { message, history = [] } = req.body || {};
+  if (typeof message !== "string" || !message.trim() || message.length > maxQuestionLength) {
+    return res.status(400).json({ message: `Enter a question of up to ${maxQuestionLength} characters.` });
+  }
+  if (!isValidHistory(history)) {
+    return res.status(400).json({ message: "The conversation history is invalid. Start a new chat to continue." });
+  }
+
+  const contents = [...history, { role: "user", text: message }].map(({ role, text }) => ({
+    role,
+    parts: [{ text: text.trim() }],
+  }));
+
   try {
-    const { message } = req.body;
-
-    if (!message) {
-      return res.status(400).json({
-        success: false,
-        message: "Message is required",
-      });
-    }
-
-    const prompt = `
-You are an AI Health Assistant for AI Hospital Management System.
-
-Rules:
-- Give clear, simple, and helpful answers.
-- Never diagnose diseases with certainty.
-- Never prescribe medications.
-- Always recommend consulting a qualified doctor for serious symptoms.
-- Keep responses concise and easy to understand.
-
-Patient Question:
-${message}
-`;
-
-    const reply = await generateResponse(prompt);
-
-    res.status(200).json({
-      success: true,
-      reply,
-    });
-
+    const reply = await generateResponse(contents);
+    res.json({ success: true, reply });
   } catch (error) {
-    console.error("AI Chat Error:", error);
-
-    res.status(500).json({
-      success: false,
-      message: "Failed to generate AI response",
-    });
+    const status = Number(error.status);
+    if (status === 429) {
+      return res.status(429).json({ message: "The assistant is busy. Wait a moment and try again." });
+    }
+    if (error.name === "AbortError" || error.name === "TimeoutError" || status === 504) {
+      return res.status(504).json({ message: "The assistant took too long to respond. Try again." });
+    }
+    if (error.code === "AI_EMPTY_REPLY") {
+      return res.status(422).json({ message: "The assistant could not answer that question. Try phrasing it differently." });
+    }
+    console.error("Health assistant provider error", { status: status || undefined, code: error.code });
+    return res.status(503).json({ message: "The assistant is temporarily unavailable. Try again later." });
   }
 };

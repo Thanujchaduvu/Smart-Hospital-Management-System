@@ -1,5 +1,5 @@
 # Smart-Hospital-Management-System
-A full-stack Hospital Management System built using React, Node.js, Express.js, MySQL, Railway, Render, and Vercel. The platform enables hospitals to manage patients, doctors, appointments, medical records, reports, laboratory tests, and payments through role-based dashboards.
+A full-stack Hospital Management System built using React, Node.js, Express.js, PostgreSQL, Railway, Render, and Vercel. The platform enables hospitals to manage patients, doctors, appointments, medical records, reports, laboratory tests, and payments through role-based dashboards.
 
 Live Demo
 Frontend
@@ -34,7 +34,7 @@ Book Appointments
 View Medical History
 Download Reports
 View Test Results
-Online Payments
+View Bills
 Laboratory Module
 Manage Test Requests
 Upload Test Results
@@ -57,7 +57,7 @@ JWT Authentication
 Multer File Upload
 REST APIs
 Database
-MySQL
+PostgreSQL
 Deployment
 Railway (Database)
 Render (Backend)
@@ -94,92 +94,25 @@ AI-HOSPITAL-DASHBOARD
 _________________________________________________________________________________________________________________________________________________________________________________________________________________
 
 
-Database Tables
-users
-doctors
-patients
-appointments
-medical_records
-medical_history
-patient_reports
-hospital_tests
-test_requests
-ai_reports
+## Local setup
 
-_______________________________________________________________________________________________________________________________________________________________________________________________________________
+1. Create a PostgreSQL database. Apply `server/schema.sql` to a fresh development database with `psql -v ON_ERROR_STOP=1 -f server/schema.sql`. For an existing deployment, review its patient ID relationships and existing tables before applying schema changes.
+2. Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` and `JWT_SECRET`. Install server dependencies with `npm ci` in the server directory. Run `node test-db.js` there to check the connection and `npm start` to start Express.
+3. Copy `client/.env.example` to `client/.env`. Run `npm ci` and `npm run dev` in the client directory.
+4. Public registration creates patient accounts. An existing administrator provisions staff accounts. A fresh database needs an administrator provisioned by the database operator with a bcrypt password hash.
 
+Google sign-in, password reset email, and Gemini use their corresponding environment variables. The Flask prediction service runs independently. Install `ai/requirements.txt` and start it with `python ai/app.py`.
 
-Installation:
+## Main API routes
 
-Clone Repository
-git clone https://github.com/yourusername/Smart-Hospital-Management-System.git
-
-cd Smart-Hospital-Management-System
-Backend Setup
-cd server
-
-npm install
-
-npm start
-Backend Environment Variables
-
-Create .env
-
-DB_HOST=your_host
-DB_USER=root
-DB_PASSWORD=your_password
-DB_NAME=railway
-DB_PORT=3306
-
-JWT_SECRET=your_secret
-
-RAZORPAY_KEY_ID=your_key
-RAZORPAY_KEY_SECRET=your_secret
-Frontend Setup
-cd client
-
-npm install
-
-npm run dev
-
-_______________________________________________________________________________________________________________________________________________________________________________________________________
-API Endpoints:
-
-Authentication:
-POST /api/auth/register
-POST /api/auth/login
-
-Doctors:
-GET /api/doctor
-POST /api/doctor
-PUT /api/doctor/:id
-DELETE /api/doctor/:id
-
-Patients:
-GET /api/patients
-POST /api/patients
-
-Appointments:
-GET /api/appointments
-POST /api/appointments
-
-Reports:
-GET /api/reports
-POST /api/reports
-
-Medical Records:
-GET /api/medical
-POST /api/medical
-
-Tests:
-GET /api/tests
-POST /api/tests
-
-Payments:
-POST /api/payment/create-order
-POST /api/payment/verify
-
-_____________________________________________________________________________________________________________________________________________________________________________________________________
+| Workflow | Routes |
+| --- | --- |
+| Authentication | `POST /api/auth/register`, `POST /api/auth/login`, `PUT /api/auth/password` |
+| Patient appointments | `GET /api/patient/appointments`, `POST /api/patient/appointments/book` |
+| Doctor care | `GET /api/doctor/patients`, `POST /api/doctor/lab-tests`, `POST /api/doctor/prescriptions` |
+| Laboratory | `GET /api/laboratory/tests`, `GET /api/laboratory/reports`, `POST /api/laboratory/reports` |
+| Pharmacy | `GET/POST /api/pharmacy/medicines`, `GET/POST /api/pharmacy/sales`, `GET /api/pharmacy/prescriptions` |
+| Billing | `GET/POST /api/billing`, `GET /api/patient/bills` |
 
 Deployment:
 
@@ -193,11 +126,7 @@ node server.js
 
 Database (Railway):
 
-MYSQLHOST=
-MYSQLUSER=
-MYSQLPASSWORD=
-MYSQLDATABASE=
-MYSQLPORT=
+Set `DATABASE_URL` in the backend environment.
 
 Frontend (Vercel):
 

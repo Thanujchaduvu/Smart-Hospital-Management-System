@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/common/Sidebar";
 import Navbar from "../../components/common/Navbar";
@@ -12,29 +12,21 @@ import {
 
 export default function Prescriptions() {
   const [prescriptions, setPrescriptions] = useState([]);
-  const [filteredPrescriptions, setFilteredPrescriptions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    fetchPrescriptions();
-  }, []);
+  const filteredPrescriptions = prescriptions.filter(
+    (item) =>
+      item.medicine_name
+        ?.toLowerCase()
+        .includes(search.toLowerCase()) ||
+      item.doctor_name
+        ?.toLowerCase()
+        .includes(search.toLowerCase())
+  );
 
-  useEffect(() => {
-    const filtered = prescriptions.filter(
-      (item) =>
-        item.medicine_name
-          ?.toLowerCase()
-          .includes(search.toLowerCase()) ||
-        item.doctor_name
-          ?.toLowerCase()
-          .includes(search.toLowerCase())
-    );
-
-    setFilteredPrescriptions(filtered);
-  }, [search, prescriptions]);
-
-  const fetchPrescriptions = async () => {
+  const fetchPrescriptions = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
 
@@ -48,40 +40,22 @@ export default function Prescriptions() {
       );
 
       setPrescriptions(res.data.prescriptions || []);
-      setFilteredPrescriptions(res.data.prescriptions || []);
     } catch (error) {
       console.error(error);
 
       // Demo Data
-      const demo = [
-        {
-          id: 1,
-          medicine_name: "Paracetamol 500mg",
-          dosage: "1 Tablet",
-          frequency: "Twice Daily",
-          duration: "5 Days",
-          doctor_name: "Dr. Sharma",
-          instructions: "Take after meals",
-          prescribed_date: "2026-08-01",
-        },
-        {
-          id: 2,
-          medicine_name: "Amoxicillin",
-          dosage: "1 Capsule",
-          frequency: "Three Times Daily",
-          duration: "7 Days",
-          doctor_name: "Dr. Rajesh",
-          instructions: "Complete the full course",
-          prescribed_date: "2026-08-03",
-        },
-      ];
-
-      setPrescriptions(demo);
-      setFilteredPrescriptions(demo);
+      setLoadError("Could not load this information. Refresh the page to try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const start = window.setTimeout(() => {
+      fetchPrescriptions();
+    }, 0);
+    return () => window.clearTimeout(start);
+  }, [fetchPrescriptions]);
 
   return (
     <div className="flex min-h-screen bg-gray-100">
@@ -89,6 +63,7 @@ export default function Prescriptions() {
 
       <div className="flex-1">
         <Navbar title="Prescriptions" />
+        {loadError && <p role="alert" className="hospital-error px-6 py-3">{loadError}</p>}
 
         <div className="p-6">
 

@@ -1,11 +1,14 @@
 const express = require("express");
 
 const router = express.Router();
+const { verifyToken } = require("../middleware/authMiddleware");
+const { verifyRole } = require("../middleware/roleMiddleware");
 
 const {
   register,
   login,
   googleLogin,
+  changePassword,
   forgotPassword,
   resetPassword,
   getUsers,
@@ -29,12 +32,14 @@ router.post("/forgot-password", forgotPassword);
 // Reset Password
 router.post("/reset-password/:token", resetPassword);
 
+router.put("/password", verifyToken, changePassword);
+
 // ================= USERS =================
 
 // Get All Users
-router.get("/users", getUsers);
+router.get("/users", verifyToken, verifyRole("admin"), getUsers);
 
 // Delete User
-router.delete("/users/:id", deleteUser);
+router.delete("/users/:id", verifyToken, verifyRole("admin"), deleteUser);
 
 module.exports = router;

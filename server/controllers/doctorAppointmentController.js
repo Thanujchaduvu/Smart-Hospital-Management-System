@@ -29,8 +29,8 @@ exports.getDoctorAppointments = async (req, res) => {
         a.reason,
         a.status
       FROM appointments a
-      JOIN users u
-        ON a.patient_id = u.id
+      JOIN patients patient ON a.patient_id = patient.id
+      JOIN users u ON patient.user_id = u.id
       WHERE a.doctor_id = $1
       ORDER BY a.appointment_date, a.appointment_time
       `,
@@ -54,15 +54,19 @@ exports.updateAppointmentStatus = async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
 
-    await db.query(
+    if (!["Pending", "Confirmed", "Completed", "Cancelled"].includes(status)) {
+      return res.status(400).json({ message: "Invalid appointment status." });
+    }
+    const result = await db.query(
       `
       UPDATE appointments
       SET status = $1
-      WHERE id = $2
+      WHERE id = $2 AND doctor_id = (SELECT id FROM doctors WHERE user_id = $3)
       `,
-      [status, id]
+      [status, id, req.user.id]
     );
 
+    if (!result.rowCount) return res.status(404).json({ message: "Appointment not found." });
     res.json({
       message: "Appointment updated successfully",
     });
