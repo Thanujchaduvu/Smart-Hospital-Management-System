@@ -1,7 +1,7 @@
 import axios from "axios"
 
 const API = axios.create({
-  baseURL: "https://smart-hospital-management-system-bqw6.onrender.com/api"
+  baseURL: `${import.meta.env.VITE_API_URL}/api`
 })
 
 export default API

@@ -1,15 +1,7 @@
 # Smart-Hospital-Management-System
 A full-stack Hospital Management System built using React, Node.js, Express.js, PostgreSQL, Railway, Render, and Vercel. The platform enables hospitals to manage patients, doctors, appointments, medical records, reports, laboratory tests, and payments through role-based dashboards.
 
-Live Demo
-Frontend
-
-https://smart-hospital-management-system-nu.vercel.app/
-
-Backend API
-
-https://smart-hospital-management-system-bqw6.onrender.com/
-_________________________________________________________________________________________________________________________________________________________________________________________________________
+See [Deployment](#deployment) to configure the frontend and API on your own hosting projects.
 
 Features
 Admin Module
@@ -114,30 +106,26 @@ Google sign-in, password reset email, and Gemini use their corresponding environ
 | Pharmacy | `GET/POST /api/pharmacy/medicines`, `GET/POST /api/pharmacy/sales`, `GET /api/pharmacy/prescriptions` |
 | Billing | `GET/POST /api/billing`, `GET /api/patient/bills` |
 
-Deployment:
+## Deployment
 
-Backend (Render):
+### Render backend
 
-Build Command:
-npm install
+Import the repository as a Blueprint using [render.yaml](render.yaml). For an existing Render Web Service, set the root directory to `server`, the build command to `npm ci --omit=dev`, the start command to `npm start`, and the health check path to `/`.
 
-Start Command:
-node server.js
+Set `DATABASE_URL` to the Supabase PostgreSQL connection URI. The Blueprint generates `JWT_SECRET` if the service does not already have one. Verify that the Render URL returns JSON with `success: true` for `GET /`.
 
-Database (Railway):
+Add `GEMINI_API_KEY` for live chat, `GOOGLE_CLIENT_ID` for Google sign-in, and `EMAIL_USER`, `EMAIL_PASS`, and `CLIENT_URL` for password reset email. Set `CLIENT_URL` to the production Vercel origin.
 
-Set `DATABASE_URL` in the backend environment.
+### Vercel frontend
 
-Frontend (Vercel):
+Set the root directory to `client`, framework to Vite, install command to `npm ci`, build command to `npm run build`, and output directory to `dist`. The existing `client/vercel.json` handles dashboard routes.
 
-Framework : Vite
-Root Directory : client
+Set `VITE_API_URL` to the new Render origin, without a trailing slash or `/api`, then redeploy. If Google sign-in is enabled, set `VITE_GOOGLE_CLIENT_ID` to the same OAuth client ID as the backend and add the Vercel origin to Google's authorized JavaScript origins.
 
-Build Command :
-npm run build
+### Credentials
 
-Output Directory :
-dist
+Keep secret values in the host's environment settings or a local ignored `.env` file. For credentials previously committed to Git, rotate the database password, JWT signing secret, email app password, and Gemini key wherever applicable. Rotating `JWT_SECRET` ends sessions signed with the old value.
+
 Screenshots
 
 _____________________________________________________________________________________________________________________________________________________________________________________________

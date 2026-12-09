@@ -11,8 +11,6 @@ import PrescriptionWidget from "../../components/patient/PrescriptionWidget";
 import LabReportWidget from "../../components/patient/LabReportWidget";
 import BillingWidget from "../../components/patient/BillingWidget";
 import NotificationWidget from "../../components/patient/NotificationWidget";
-import HealthSummary from "../../components/patient/HealthSummary";
-import RecentActivity from "../../components/patient/RecentActivity";
 import AIFloatingButton from "../../components/ai/AIFloatingButton";
 
 export default function Dashboard() {
@@ -26,7 +24,6 @@ export default function Dashboard() {
     prescriptions: [],
     reports: [],
     bills: [],
-    pharmacyOrders: [],
     notifications: [],
   });
 
@@ -41,6 +38,7 @@ export default function Dashboard() {
         prescriptions,
         reports,
         bills,
+        notifications,
       ] = await Promise.allSettled([
         axios.get(
           `${import.meta.env.VITE_API_URL}/api/patient/appointments`,
@@ -61,6 +59,10 @@ export default function Dashboard() {
           `${import.meta.env.VITE_API_URL}/api/patient/bills`,
           { headers }
         ),
+        axios.get(
+          `${import.meta.env.VITE_API_URL}/api/patient/notifications`,
+          { headers }
+        ),
       ]);
 
       setDashboard({
@@ -76,9 +78,8 @@ export default function Dashboard() {
         bills:
           bills.value?.data.bills || [],
 
-        pharmacyOrders: [],
 
-        notifications: [],
+        notifications: notifications.value?.data.notifications || [],
       });
 
       const sections = [
@@ -86,6 +87,7 @@ export default function Dashboard() {
         [prescriptions, "prescriptions"],
         [reports, "lab reports"],
         [bills, "billing"],
+        [notifications, "notifications"],
       ];
       setFailedSections(sections.filter(([result]) => result.status === "rejected").map(([, name]) => name));
     } catch (error) {
@@ -125,12 +127,15 @@ export default function Dashboard() {
           <DashboardCards
             dashboard={dashboard}
             loading={loading}
+            failedSections={failedSections}
           />
 
           <QuickActions />
 
           <UpcomingAppointment
             appointments={dashboard.appointments}
+            loading={loading}
+            unavailable={failedSections.includes("appointments")}
           />
 
           <div className="grid lg:grid-cols-3 gap-6 mt-8">
@@ -143,9 +148,7 @@ export default function Dashboard() {
               reports={dashboard.reports}
             />
 
-            <BillingWidget
-              bills={dashboard.bills}
-            />
+            <BillingWidget bills={dashboard.bills} />
 
           </div>
 
@@ -155,11 +158,9 @@ export default function Dashboard() {
               notifications={dashboard.notifications}
             />
 
-            <HealthSummary />
 
           </div>
 
-          <RecentActivity />
 
         </div>
 

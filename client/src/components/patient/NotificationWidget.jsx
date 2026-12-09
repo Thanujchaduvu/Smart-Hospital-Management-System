@@ -1,36 +1,4 @@
 export default function NotificationWidget({ notifications }) {
-  const defaultNotifications = [
-    {
-      id: 1,
-      title: "Appointment Confirmed",
-      message: "Your appointment has been confirmed.",
-      icon: "📅",
-    },
-    {
-      id: 2,
-      title: "Lab Report Ready",
-      message: "Your blood test report is available.",
-      icon: "🧪",
-    },
-    {
-      id: 3,
-      title: "Prescription Updated",
-      message: "Doctor added a new medicine.",
-      icon: "💊",
-    },
-    {
-      id: 4,
-      title: "Bill Generated",
-      message: "A new hospital bill has been generated.",
-      icon: "💳",
-    },
-  ];
-
-  const data =
-    notifications.length > 0
-      ? notifications
-      : defaultNotifications;
-
   return (
     <div className="bg-white rounded-xl shadow-lg">
 
@@ -44,7 +12,8 @@ export default function NotificationWidget({ notifications }) {
 
       <div className="p-5 space-y-4">
 
-        {data.map((item) => (
+        {!notifications.length && <p className="text-gray-500">No notifications.</p>}
+        {notifications.map((item) => (
 
           <div
             key={item.id}

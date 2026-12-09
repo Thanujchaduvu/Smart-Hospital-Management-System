@@ -3,52 +3,43 @@ import {
   FaNotesMedical,
   FaFileMedical,
   FaMoneyBillWave,
-  FaCapsules,
-  FaHeartbeat,
 } from "react-icons/fa";
 
 export default function DashboardCards({
   dashboard,
   loading,
+  failedSections,
 }) {
   const cards = [
     {
       title: "Appointments",
+      section: "appointments",
       value: dashboard.appointments.length,
       icon: <FaCalendarCheck />,
       color: "bg-blue-600",
     },
     {
       title: "Prescriptions",
+      section: "prescriptions",
       value: dashboard.prescriptions.length,
       icon: <FaNotesMedical />,
       color: "bg-green-600",
     },
     {
       title: "Lab Reports",
+      section: "lab reports",
       value: dashboard.reports.length,
       icon: <FaFileMedical />,
       color: "bg-purple-600",
     },
     {
       title: "Pending Bills",
+      section: "billing",
       value: dashboard.bills.filter(
-        (bill) => bill.status === "Pending"
+        (bill) => bill.payment_status === "Pending"
       ).length,
       icon: <FaMoneyBillWave />,
       color: "bg-red-600",
-    },
-    {
-      title: "Medicine Orders",
-      value: dashboard.pharmacyOrders.length,
-      icon: <FaCapsules />,
-      color: "bg-orange-500",
-    },
-    {
-      title: "Health Score",
-      value: "98%",
-      icon: <FaHeartbeat />,
-      color: "bg-cyan-600",
     },
   ];
 
@@ -65,7 +56,7 @@ export default function DashboardCards({
         <p className="mt-2 text-blue-100">
           Manage your appointments,
           prescriptions, reports,
-          pharmacy orders and billing
+          pharmacy availability and billing
           from one dashboard.
         </p>
 
@@ -75,10 +66,10 @@ export default function DashboardCards({
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
 
-        {cards.map((card, index) => (
+        {cards.map((card) => (
 
           <div
-            key={index}
+            key={card.title}
             className="bg-white rounded-xl shadow-md p-6 flex justify-between items-center hover:shadow-xl transition"
           >
 
@@ -89,7 +80,7 @@ export default function DashboardCards({
               </p>
 
               <h2 className="text-3xl font-bold mt-2">
-                {loading ? "--" : card.value}
+                {loading || failedSections.includes(card.section) ? "—" : card.value}
               </h2>
 
             </div>

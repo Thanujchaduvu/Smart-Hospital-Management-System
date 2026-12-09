@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FaCommentMedical, FaPaperPlane, FaTimes } from "react-icons/fa";
+import { Link } from "react-router-dom";
 import api from "../../services/api";
 
 const maxQuestionLength = 1200;
@@ -56,7 +57,7 @@ export default function AIChatPopup({ open, close }) {
       const status = error.response?.status;
       let message = error.response?.data?.message || "Could not reach the assistant. Check your connection and retry.";
       if (status === 401) message = "Your session ended. Sign in again to use the assistant.";
-      setFailure({ question, message });
+      setFailure({ question, message, unavailable: status === 503 });
     } finally {
       if (request.current === controller) {
         request.current = null;
@@ -133,7 +134,11 @@ export default function AIChatPopup({ open, close }) {
         {failure && (
           <div className="assistant-failure">
             <p role="alert">{failure.message}</p>
-            <button type="button" onClick={() => send(failure.question)}>Retry</button>
+            {failure.unavailable ? (
+              <Link className="hospital-link" to="/patient/book-appointment">Book an appointment</Link>
+            ) : (
+              <button type="button" onClick={() => send(failure.question)}>Retry</button>
+            )}
           </div>
         )}
       </div>

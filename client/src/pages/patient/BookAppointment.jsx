@@ -29,7 +29,7 @@ export default function BookAppointment() {
         }
       );
 
-      setDoctors(res.data.data || []);
+      setDoctors(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error(err);
     }
@@ -61,11 +61,17 @@ export default function BookAppointment() {
   }, [fetchDoctors, fetchDepartments]);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+      ...(name === "department_id" ? { doctor_id: "" } : {}),
+    }));
   };
+
+  const availableDoctors = formData.department_id
+    ? doctors.filter((doctor) => String(doctor.department_id) === formData.department_id)
+    : doctors;
 
   const bookAppointment = async (e) => {
     e.preventDefault();
@@ -124,11 +130,12 @@ export default function BookAppointment() {
             >
 
               <div>
-                <label className="block mb-2 font-medium">
+                <label htmlFor="booking-department" className="block mb-2 font-medium">
                   Department
                 </label>
 
                 <select
+                  id="booking-department"
                   name="department_id"
                   value={formData.department_id}
                   onChange={handleChange}
@@ -141,28 +148,31 @@ export default function BookAppointment() {
                       key={dept.id}
                       value={dept.id}
                     >
-                      {dept.department_name}
+                      {dept.name}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block mb-2 font-medium">
+                <label htmlFor="booking-doctor" className="block mb-2 font-medium">
                   Doctor
                 </label>
 
                 <select
+                  id="booking-doctor"
                   name="doctor_id"
                   value={formData.doctor_id}
                   onChange={handleChange}
                   className="w-full border rounded-lg px-4 py-3"
                 >
                   <option value="">
-                    Select Doctor
+                    {formData.department_id && availableDoctors.length === 0
+                      ? "No doctors available in this department"
+                      : "Select Doctor"}
                   </option>
 
-                  {doctors.map((doctor) => (
+                  {availableDoctors.map((doctor) => (
                     <option
                       key={doctor.id}
                       value={doctor.id}

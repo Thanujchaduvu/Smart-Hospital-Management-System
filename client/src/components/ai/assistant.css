@@ -123,6 +123,7 @@
 .assistant-status, .assistant-failure { font-size: .82rem; }
 .assistant-failure {
   display: flex;
+  flex-wrap: wrap;
   gap: .75rem;
   padding: .65rem .75rem;
   border-radius: .65rem;

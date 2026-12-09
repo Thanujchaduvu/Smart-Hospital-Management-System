@@ -1,85 +1,60 @@
-export default function UpcomingAppointment({
-  appointments,
-}) {
+import { useEffect, useState } from "react";
+
+const scheduledStatuses = new Set(["pending", "confirmed", "scheduled"]);
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
+
+function startTime({ appointment_date, appointment_time }) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(appointment_date)) {
+    return new Date(`${appointment_date}T${appointment_time}`);
+  }
+  const date = new Date(appointment_date);
+  if (typeof appointment_time !== "string") return new Date(NaN);
+  const [hours, minutes, seconds = 0] = appointment_time.split(":").map(Number);
+  date.setHours(hours, minutes, seconds, 0);
+  return date;
+}
+
+export default function UpcomingAppointment({ appointments, loading, unavailable }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const next = appointments
+    .filter(({ status }) => scheduledStatuses.has(status?.trim().toLowerCase()))
+    .map((appointment) => ({
+      appointment,
+      start: startTime(appointment),
+    }))
+    .filter(({ start }) => start.getTime() >= now)
+    .sort((first, second) => first.start - second.start)[0];
+
   return (
-    <div className="bg-white rounded-xl shadow mt-10">
-
-      <div className="border-b p-5">
-
-        <h2 className="text-xl font-bold">
-          Upcoming Appointment
-        </h2>
-
-      </div>
-
+    <section className="mt-10 rounded-xl bg-white shadow">
+      <h2 className="border-b p-5 text-xl font-bold">Upcoming Appointment</h2>
       <div className="p-5">
-
-        {appointments.length === 0 ? (
-
-          <div className="text-center py-8 text-gray-500">
-
-            <div className="text-6xl">
-              📅
+        {loading ? (
+          <p role="status">Loading appointments…</p>
+        ) : unavailable ? (
+          <p>Appointments are unavailable.</p>
+        ) : next ? (
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <h3 className="font-bold">{next.appointment.doctor_name}</h3>
+              <p className="hospital-subtitle">{next.appointment.department}</p>
+              <p className="mt-2">{next.appointment.reason}</p>
             </div>
-
-            <p>No Upcoming Appointment</p>
-
+            <div>
+              <p><strong>Date:</strong> {dateFormat.format(next.start)}</p>
+              <p><strong>Time:</strong> {timeFormat.format(next.start)}</p>
+              <p className="mt-3">{next.appointment.status}</p>
+            </div>
           </div>
-
         ) : (
-
-          <div className="grid md:grid-cols-2 gap-6">
-
-            <div>
-
-              <h3 className="font-bold">
-                Doctor
-              </h3>
-
-              <p>
-                {appointments[0].doctor_name}
-              </p>
-
-              <p className="text-gray-500">
-                {appointments[0].specialization}
-              </p>
-
-              <p className="mt-2">
-                {appointments[0].reason}
-              </p>
-
-            </div>
-
-            <div>
-
-              <p>
-                <strong>Date:</strong>{" "}
-                {appointments[0].appointment_date}
-              </p>
-
-              <p>
-                <strong>Time:</strong>{" "}
-                {appointments[0].appointment_time}
-              </p>
-
-              <p className="mt-3">
-
-                <span className="bg-green-600 text-white px-3 py-1 rounded-full">
-
-                  {appointments[0].status}
-
-                </span>
-
-              </p>
-
-            </div>
-
-          </div>
-
+          <p className="hospital-subtitle py-5 text-center">No upcoming appointments.</p>
         )}
-
       </div>
-
-    </div>
+    </section>
   );
 }

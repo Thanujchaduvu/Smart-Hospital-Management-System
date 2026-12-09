@@ -1,4 +1,6 @@
 export default function BillingWidget({ bills }) {
+  const pending = bills.filter((bill) => bill.payment_status === "Pending");
+
   return (
     <div className="bg-white rounded-xl shadow-lg">
 
@@ -10,15 +12,15 @@ export default function BillingWidget({ bills }) {
 
       <div className="p-5">
 
-        {bills.length === 0 ? (
+        {pending.length === 0 ? (
 
           <p className="text-gray-500">
-            No bills available.
+            No pending bills.
           </p>
 
         ) : (
 
-          bills.slice(0, 5).map((bill) => (
+          pending.slice(0, 5).map((bill) => (
 
             <div
               key={bill.id}
@@ -38,13 +40,9 @@ export default function BillingWidget({ bills }) {
               </div>
 
               <span
-                className={`px-3 py-1 rounded-full text-white text-sm ${
-                  bill.status === "Paid"
-                    ? "bg-green-600"
-                    : "bg-red-600"
-                }`}
+                className="px-3 py-1 rounded-full text-white text-sm bg-red-600"
               >
-                {bill.status}
+                {bill.payment_status}
               </span>
 
             </div>

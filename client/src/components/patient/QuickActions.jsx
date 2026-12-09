@@ -15,13 +15,13 @@ export default function QuickActions() {
       color: "bg-purple-600",
     },
     {
-      title: "Order Medicines",
+      title: "Check Medicine Availability",
       icon: "💊",
       link: "/patient/pharmacy",
       color: "bg-green-600",
     },
     {
-      title: "Pay Bills",
+      title: "View Bills",
       icon: "💳",
       link: "/patient/billing",
       color: "bg-red-600",

@@ -113,7 +113,7 @@ exports.getAppointments = async (req, res) => {
       `
       SELECT
         a.id,
-        a.appointment_date,
+        to_char(a.appointment_date, 'YYYY-MM-DD') AS appointment_date,
         a.appointment_time,
         a.status,
         a.reason,
@@ -700,7 +700,7 @@ exports.getMedicalHistory = async (req, res) => {
       `
       SELECT
         a.id,
-        a.appointment_date,
+        to_char(a.appointment_date, 'YYYY-MM-DD') AS appointment_date,
         a.appointment_time,
         a.reason,
         a.status,
