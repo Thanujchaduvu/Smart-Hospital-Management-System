@@ -15,15 +15,29 @@ async function generateResponse(contents) {
     throw Object.assign(new Error("Gemini is not configured"), { code: "AI_UNAVAILABLE" });
   }
 
-  const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: { timeout: 20000, retryOptions: { attempts: 1 } },
-  });
-  const response = await ai.models.generateContent({
-    model: process.env.GEMINI_MODEL || "gemini-flash-latest",
+  const primary = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  const fallback = "gemini-flash-lite-latest";
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const request = (model, timeout) => ai.models.generateContent({
+    model,
     contents,
-    config: { systemInstruction, maxOutputTokens: 2048 },
+    config: {
+      systemInstruction,
+      maxOutputTokens: 2048,
+      httpOptions: { timeout, retryOptions: { attempts: 1 } },
+    },
   });
+
+  let response;
+  try {
+    response = await request(primary, 11000);
+  } catch (error) {
+    const transient = [408, 500, 502, 503, 504].includes(Number(error.status)) ||
+      error.name === "AbortError" || error.name === "TimeoutError";
+    if (!transient || primary === fallback) throw error;
+    response = await request(fallback, 9000);
+  }
+
   const reply = response.text?.trim();
   if (!reply) throw Object.assign(new Error("Gemini returned no text"), { code: "AI_EMPTY_REPLY" });
   return reply;
