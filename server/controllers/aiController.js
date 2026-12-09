@@ -40,7 +40,7 @@ exports.chatWithAI = async (req, res) => {
     if (status === 429) {
       return res.status(429).json({ message: "The assistant is busy. Wait a moment and try again." });
     }
-    if (error.name === "AbortError" || error.name === "TimeoutError" || status === 504) {
+    if (error.name === "AbortError" || error.name === "TimeoutError" || status === 408 || status === 504) {
       return res.status(504).json({ message: "The assistant took too long to respond. Try again." });
     }
     if (error.code === "AI_EMPTY_REPLY") {

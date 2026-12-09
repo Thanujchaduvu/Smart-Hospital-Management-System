@@ -4,8 +4,17 @@ import { Link } from "react-router-dom";
 import api from "../../services/api";
 
 const maxQuestionLength = 1200;
+const appointmentQuestion = "What should I bring to my appointment?";
+const appointmentChecklist = [
+  "Appointment checklist",
+  "• Appointment confirmation and any identification or coverage information the clinic asked for",
+  "• A current list of medications and allergies",
+  "• Any relevant reports or referral letters the clinic requested",
+  "• The questions you want to ask your care team",
+  "If the clinic gave you preparation instructions, follow those instructions or call the clinic to confirm.",
+].join("\n");
 const suggestions = [
-  "What should I bring to my appointment?",
+  appointmentQuestion,
   "What questions should I ask my pharmacist?",
   "What do common blood test terms mean?",
 ];
@@ -32,10 +41,18 @@ export default function AIChatPopup({ open, close }) {
   async function send(question) {
     if (!question.trim() || request.current) return;
 
-    const controller = new AbortController();
-    request.current = controller;
     setDraft("");
     setFailure(null);
+    if (question.toLowerCase().replace(/\?$/, "") === appointmentQuestion.toLowerCase().slice(0, -1)) {
+      setMessages((previous) => [...previous,
+        { role: "user", text: question },
+        { role: "model", text: appointmentChecklist },
+      ]);
+      return;
+    }
+
+    const controller = new AbortController();
+    request.current = controller;
     setPending(question);
 
     try {
@@ -57,7 +74,9 @@ export default function AIChatPopup({ open, close }) {
       const status = error.response?.status;
       let message = error.response?.data?.message || "Could not reach the assistant. Check your connection and retry.";
       if (status === 401) message = "Your session ended. Sign in again to use the assistant.";
-      setFailure({ question, message, unavailable: status === 503 });
+      const timedOut = status === 504 || error.code === "ECONNABORTED";
+      if (timedOut) message = "The assistant took too long to respond. You can retry or book an appointment.";
+      setFailure({ question, message, canBook: timedOut || status === 503 });
     } finally {
       if (request.current === controller) {
         request.current = null;
@@ -134,11 +153,10 @@ export default function AIChatPopup({ open, close }) {
         {failure && (
           <div className="assistant-failure">
             <p role="alert">{failure.message}</p>
-            {failure.unavailable ? (
+            {failure.canBook && (
               <Link className="hospital-link" to="/patient/book-appointment">Book an appointment</Link>
-            ) : (
-              <button type="button" onClick={() => send(failure.question)}>Retry</button>
             )}
+            <button type="button" onClick={() => send(failure.question)}>Retry</button>
           </div>
         )}
       </div>
@@ -163,7 +181,7 @@ export default function AIChatPopup({ open, close }) {
             <FaPaperPlane aria-hidden="true" />
           </button>
         </div>
-        <p id="assistant-privacy">Messages are sent to Gemini. Leave out names, IDs, and medical records.</p>
+        <p id="assistant-privacy">AI questions are sent to Gemini. Leave out names, IDs, and medical records.</p>
       </form>
     </section>
   );

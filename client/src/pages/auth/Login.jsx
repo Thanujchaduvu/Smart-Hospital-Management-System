@@ -152,7 +152,13 @@ export default function Login() {
 
         {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
           <div className="my-5 flex justify-center">
-            <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} size="large" shape="rectangular" />
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={handleGoogleError}
+              size="large"
+              shape="rectangular"
+              use_fedcm_for_button
+            />
           </div>
         )}
 

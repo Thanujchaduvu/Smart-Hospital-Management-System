@@ -17,7 +17,7 @@ async function generateResponse(contents) {
 
   const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: { timeout: 25000 },
+    httpOptions: { timeout: 20000, retryOptions: { attempts: 1 } },
   });
   const response = await ai.models.generateContent({
     model: process.env.GEMINI_MODEL || "gemini-flash-latest",
